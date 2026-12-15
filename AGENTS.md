@@ -143,7 +143,6 @@ project rules; vendored ones are generic.
 | `embedded-editor` | Editor bridge, save flow, `EditorServlet`, editor bundle |
 | `release-preflight` / `changelog` | Release audit and ZIP; CHANGELOG drafts |
 | `github-actions-hardening` | Writing and reviewing workflows |
-| `security-audit` | Requested security reviews only |
 | `playwright-cli` | Exploring the running portal; tests stay in `tests/` |
 
 Vendored skills are installed with `gh skill install` and keep their `metadata.github-*`

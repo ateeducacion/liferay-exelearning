@@ -9,7 +9,6 @@ local skills take precedence and survive updates. Licenses are in `../licenses/`
 | Skill | Upstream (path, ref, tree SHA) | License |
 |---|---|---|
 | `github-actions-hardening` | [github/awesome-copilot](https://github.com/github/awesome-copilot) `skills/github-actions-hardening`, `refs/heads/main`, `25d75a622f5f8c034be5b25bf6585850d6f7fcd7` | MIT, `github-awesome-copilot-MIT.txt` |
-| `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) `skills/security-audit`, `refs/heads/main`, `ccbc33ed119b28c3ef7b44a7e2081ab191ad63af` | MIT, `cloudflare-security-audit-MIT.txt` |
 | `playwright-cli` | [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli) `skills/playwright-cli`, `refs/tags/v0.1.22`, `6b746b43751be277378e0ee04fe0db69f24da045` | Apache-2.0, `microsoft-playwright-cli-Apache-2.0.txt` |
 
 Copied byte-for-byte from the reviewed copies in the sibling WordPress, Omeka S and
@@ -18,10 +17,6 @@ Moodle plugins; license texts match upstream. Local limits:
 - `github-actions-hardening`: the eXeLearning plugins use action version tags, not SHA
   pins (see `AGENTS.md`). Apply the rest: least-privilege `permissions`, untrusted values
   through `env:`, `persist-credentials: false` where third-party code runs.
-- `security-audit`: only for requested security reviews or audits; routine edits do not
-  need the full workflow. Its validators are self-contained Node scripts
-  (`node --test .agents/skills/security-audit/*.test.cjs`); they do not follow this repo's
-  Biome style, so keep `.agents/skills/` out of Biome rather than reformatting them.
 - `playwright-cli`: exploration of the running portal only. The repository's
   `@playwright/test` already provides `npx playwright cli`; do not install a global CLI
   or add dependencies. Tests stay in `tests/` with the existing Playwright config.
@@ -63,7 +58,6 @@ https://learn.liferay.com, the Liferay 7.4 GA132 sources and Context7 for API qu
 
 ```bash
 gh skills install github/awesome-copilot skills/github-actions-hardening --dir .agents/skills
-gh skills install cloudflare/security-audit-skill skills/security-audit --dir .agents/skills
 gh skills install microsoft/playwright-cli skills/playwright-cli --dir .agents/skills
 gh skills update --all --dir .agents/skills
 ```

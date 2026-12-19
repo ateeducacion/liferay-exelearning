@@ -10,6 +10,11 @@
 
 ## Install
 
+Deploy the web and editor JARs from the same package. During a rolling upgrade the updated web
+module can still serve published content without the editor. If the editor is absent or lacks
+the isolated preview files, the manager hides *Edit with eXeLearning* and the editor endpoint
+is unavailable. Restart open editor sessions after upgrading.
+
 1. Download `liferay-exelearning-<version>.zip` and `liferay-exelearning-<version>.zip.sha256` from
    the [releases](https://github.com/exelearning/liferay-exelearning/releases) and verify it:
    `shasum -a 256 -c liferay-exelearning-<version>.zip.sha256`.

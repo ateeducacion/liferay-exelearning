@@ -24,7 +24,6 @@ import javax.portlet.RenderParameters;
 import javax.portlet.RenderRequest;
 import javax.portlet.RenderResponse;
 
-import org.exelearning.liferay.configuration.ExeLearningConfiguration;
 import org.exelearning.liferay.constants.ExeLearningPortletKeys;
 import org.exelearning.liferay.editor.EditorServlet;
 import org.exelearning.liferay.resource.ExeResourceService;
@@ -44,6 +43,7 @@ import org.osgi.service.component.annotations.Reference;
 		"com.liferay.portlet.css-class-wrapper=exelearning-admin-portlet",
 		"com.liferay.portlet.display-category=category.hidden",
 		"com.liferay.portlet.header-portlet-css=/js/exelearning.css",
+		"com.liferay.portlet.header-portlet-javascript=/js/exe-external-media-host.min.js",
 		"com.liferay.portlet.header-portlet-javascript=/js/exelearning.js",
 		"com.liferay.portlet.preferences-owned-by-group=true",
 		"com.liferay.portlet.private-request-attributes=false",
@@ -84,8 +84,13 @@ public class ExeLearningAdminPortlet extends MVCPortlet {
 		ThemeDisplay themeDisplay = (ThemeDisplay)renderRequest.getAttribute(
 			WebKeys.THEME_DISPLAY);
 
-		ExeLearningConfiguration exeLearningConfiguration =
-			_exeResourceService.getConfiguration();
+		boolean editorEnabled = false;
+
+		if (_exeResourceService.getConfiguration(
+			).editorEnabled() && (_editorServlet.getEditorBundle() != null)) {
+
+			editorEnabled = true;
+		}
 
 		RenderParameters renderParameters = renderRequest.getRenderParameters();
 
@@ -94,15 +99,14 @@ public class ExeLearningAdminPortlet extends MVCPortlet {
 			new ExeLearningAdminDisplayContext(
 				_exeResourceService, themeDisplay.getScopeGroupId(),
 				GetterUtil.getString(renderParameters.getValue("keywords")),
-				renderParameters.getValue("displayStyle"),
-				exeLearningConfiguration.editorEnabled()));
+				renderParameters.getValue("displayStyle"), editorEnabled));
 
 		renderRequest.setAttribute(
 			API_BASE, _portal.getPathModule() + "/exelearning/v1");
 
 		String editorURL = "";
 
-		if (exeLearningConfiguration.editorEnabled()) {
+		if (editorEnabled) {
 			Locale locale = themeDisplay.getLocale();
 
 			editorURL =
@@ -118,6 +122,9 @@ public class ExeLearningAdminPortlet extends MVCPortlet {
 				ResourceBundleUtil.getBundle(
 					"content.Language", themeDisplay.getLocale(), getClass())));
 	}
+
+	@Reference
+	private EditorServlet _editorServlet;
 
 	@Reference
 	private ExeResourceService _exeResourceService;

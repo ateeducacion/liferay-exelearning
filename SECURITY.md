@@ -32,6 +32,8 @@ package on the first problem:
 
 - entry names that are absolute, contain `..`, backslashes, drive letters or URL schemes, control
   characters or excessive length;
+- reserved characters (`<`, `>`, `:`, `"`, `|`, `?`, `*`) on new uploads and saves. Existing revisions
+  retain the previous filename rules when read or rebuilt on a compatible filesystem;
 - duplicates, including case-insensitive ones;
 - server configuration or server-executable files (`.htaccess`, `web.config`, `.php*`, `.jsp*`,
   `.asp*`, `.cgi`, `.pl`, `.py`, ...), following the WordPress and Omeka S integrations;
@@ -41,25 +43,28 @@ package on the first problem:
 
 `content.xml` is read with a streaming StAX parser with DTDs and external entities disabled.
 Extraction writes regular files only (never symlinks) into a private staging directory outside the
-web application, verifies it and moves it into place atomically; failed attempts leave nothing
-behind.
+web application, verifies the result and moves it into place atomically. Handled failures discard
+the staging directory. A process killed during extraction can leave an incomplete staging directory.
 
 ### Content isolation (browser)
 
-Published content is served by `/o/exelearning-content/{token}/…`:
-
-- The iframe uses `sandbox="allow-scripts allow-popups allow-forms allow-downloads
-  allow-popups-to-escape-sandbox"` **without** `allow-same-origin`, the same policy as
-  eXeLearning's public viewer (ADR-348-01 in the eXeLearning repository).
-- Every response repeats the sandbox in `Content-Security-Policy`, so the content keeps an opaque
-  origin even when its URL is opened directly. It also sets `frame-ancestors 'self'`,
-  `object-src 'none'`, `base-uri 'none'`, `X-Content-Type-Options: nosniff`, a restrictive
-  `Permissions-Policy` and `Referrer-Policy: strict-origin-when-cross-origin`.
-- Content cannot read the portal's cookies, storage or DOM, and its requests carry no session.
-- The token is an HMAC-SHA256 signature (keyed with the virtual instance's secret key) over the
-  company, resource, version and expiry. It is issued only after a Liferay permission check, expires
-  after `contentURLLifetimeMinutes` (8 hours by default) and cannot be reused for other versions,
-  resources or instances.
+- Widget and manager previews use `sandbox="allow-scripts allow-forms allow-downloads"`.
+  HTML responses repeat the sandbox in CSP, including when opened directly. Author and theme
+  scripts run automatically with an opaque origin. They cannot read the portal DOM, cookies or
+  storage. The shared player provides local activity storage in memory for the current document.
+- `connect-src` covers only the signed revision directory. The servlet uses `nosniff`,
+  `no-referrer` and `private, no-store, no-transform`. The response policy disallows plugins,
+  base URL changes and form submissions. Non-HTML assets have their own scriptless sandbox.
+  The viewer blocks direct access to `content.xml`.
+- Isolation does not prevent outbound communication. Scripts can disclose data using permitted
+  network resources, including HTTPS images and media. Avoid entering sensitive information.
+  Supported external frames use a play button. The trusted host creates the provider player on
+  request in the original slot, outside the opaque document.
+- Liferay checks permissions before issuing a signed URL. Its HMAC covers the virtual instance,
+  resource, version and expiry. Treat the URL as a bearer credential for that revision, including
+  its original downloadable archive, even when the widget hides the download button. Do not log
+  or share it. A logout or permission change does not immediately revoke an issued URL.
+  `contentURLLifetimeMinutes` defaults to 480 minutes, rounded up to the next hour.
 
 ### Authentication, authorization and CSRF
 
@@ -84,11 +89,11 @@ package; never put confidential answers in it.
 
 ### The embedded editor
 
-The editor is trusted, version-pinned code bundled in the release; nothing is downloaded at
-runtime. It needs the portal origin (IndexedDB, Service Worker), so while editing, a package's
-content is processed by the editor in the portal origin, with eXeLearning's own sanitizer. Only
-users with UPDATE permission can open it. For stricter isolation, serve the editor from a separate
-host and list the portal origin in *Allowed Editor Parent Origins* (see
+The editor is trusted, version-pinned code bundled in the release. Preview documents run inside
+the editor's own isolated viewer, including in its detached tab. The editor itself uses the portal
+origin for IndexedDB and its service worker. It processes edited markup using eXeLearning's
+sanitizer. Update permission is required to save changes. For stricter isolation, serve the
+editor from a separate host and list the portal origin in *Allowed Editor Parent Origins* (see
 [docs/configuration.md](docs/configuration.md)).
 
 ### Deployment

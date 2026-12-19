@@ -228,6 +228,23 @@ public class ElpxArchiveTest {
 	}
 
 	@Test
+	public void testInspectRejectsNonportableNamesOnlyOnUpload()
+		throws Exception {
+
+		Path file = TestZips.write(
+			_file(), TestZips.package_("media/what?.txt", "ok"));
+
+		_assertRejected(
+			() -> ElpxArchive.inspect(file, TestZips.configuration()),
+			"the-package-contains-an-invalid-path-x");
+
+		ElpxPackage elpxPackage = ElpxArchive.inspect(
+			file, TestZips.configuration(), false);
+
+		Assert.assertTrue(elpxPackage.isPublishable());
+	}
+
+	@Test
 	public void testInspectRejectsNonzipFiles() throws Exception {
 		Path file = _file();
 

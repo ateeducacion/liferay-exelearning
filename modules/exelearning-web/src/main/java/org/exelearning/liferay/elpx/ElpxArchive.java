@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
@@ -30,7 +31,7 @@ import org.exelearning.liferay.configuration.ExeLearningConfiguration;
 /**
  * Inspects and extracts <code>.elpx</code> packages, treating them as
  * untrusted input. Inspection walks the central directory and rejects the
- * whole package on the first unsafe entry; extraction re-applies every rule
+ * whole package on the first unsafe entry. Extraction rechecks safety rules
  * and counts the bytes actually inflated, so lying size headers cannot bypass
  * the limits.
  *
@@ -132,6 +133,14 @@ public class ElpxArchive {
 			Path file, ExeLearningConfiguration exeLearningConfiguration)
 		throws ElpxException, IOException {
 
+		return inspect(file, exeLearningConfiguration, true);
+	}
+
+	public static ElpxPackage inspect(
+			Path file, ExeLearningConfiguration exeLearningConfiguration,
+			boolean newUpload)
+		throws ElpxException, IOException {
+
 		if (Files.size(file) > exeLearningConfiguration.maxUploadSize()) {
 			throw new ElpxException(
 				"the-file-exceeds-the-maximum-upload-size-x",
@@ -157,6 +166,15 @@ public class ElpxArchive {
 				}
 
 				String name = _check(zipEntry);
+
+				if (newUpload &&
+					_nonportablePattern.matcher(
+						name
+					).find()) {
+
+					throw new ElpxException(
+						"the-package-contains-an-invalid-path-x", name);
+				}
 
 				String key = name;
 
@@ -242,6 +260,9 @@ public class ElpxArchive {
 	}
 
 	private static final int _BUFFER_SIZE = 8192;
+
+	private static final Pattern _nonportablePattern = Pattern.compile(
+		"[<>:\"|?*]");
 
 	/**
 	 * Packages that expand to less than this are never reported as

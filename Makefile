@@ -74,12 +74,12 @@ logs: ## Follow the Liferay log
 shell: ## Open a shell in the Liferay container
 	$(COMPOSE) exec liferay bash
 
-build: build-editor build-frontend build-java ## Build all deployable components
+build: build-java ## Build all deployable components
 
 build-frontend: ## Bundle the TypeScript custom elements
 	npm run build
 
-build-java: build-frontend ## Build the OSGi bundles (requires the editor build)
+build-java: build-editor build-frontend ## Build the OSGi bundles with the verified editor
 	$(GRADLE) --console=plain $(call gradle_tasks,jar)
 
 build-editor: ## Build the static eXeLearning editor (cached per ref)

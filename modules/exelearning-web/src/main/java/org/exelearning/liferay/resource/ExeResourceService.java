@@ -7,6 +7,7 @@ package org.exelearning.liferay.resource;
 
 import com.liferay.document.library.kernel.exception.DuplicateFileEntryException;
 import com.liferay.document.library.kernel.exception.DuplicateFolderNameException;
+import com.liferay.document.library.kernel.exception.FileSizeException;
 import com.liferay.document.library.kernel.exception.NoSuchFileEntryException;
 import com.liferay.document.library.kernel.exception.NoSuchFolderException;
 import com.liferay.document.library.kernel.model.DLFolder;
@@ -147,6 +148,11 @@ public class ExeResourceService {
 			finally {
 				_publicationStore.discard(staging);
 			}
+		}
+		catch (FileSizeException fileSizeException) {
+			throw new ElpxException(
+				"the-file-exceeds-the-maximum-upload-size-x",
+				fileSizeException.getMaxSize());
 		}
 		finally {
 			Files.deleteIfExists(file);
@@ -653,8 +659,10 @@ public class ExeResourceService {
 						inputStream, file, StandardCopyOption.REPLACE_EXISTING);
 				}
 
+				// Stored revisions can predate the portable upload rules.
+
 				ElpxPackage elpxPackage = ElpxArchive.inspect(
-					file, _exeLearningConfiguration);
+					file, _exeLearningConfiguration, false);
 
 				if (!elpxPackage.isPublishable()) {
 					throw new ElpxException("the-package-has-no-html-export");
@@ -903,6 +911,11 @@ public class ExeResourceService {
 			finally {
 				_publicationStore.discard(staging);
 			}
+		}
+		catch (FileSizeException fileSizeException) {
+			throw new ElpxException(
+				"the-file-exceeds-the-maximum-upload-size-x",
+				fileSizeException.getMaxSize());
 		}
 		finally {
 			Files.deleteIfExists(file);

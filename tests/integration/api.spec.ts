@@ -115,6 +115,7 @@ test.describe('malformed and adversarial packages', () => {
         ['zip-slip.elpx', 'the-package-contains-an-unsafe-path-x'],
         ['absolute-path.elpx', 'the-package-contains-an-unsafe-path-x'],
         ['windows-path.elpx', 'the-package-contains-an-unsafe-path-x'],
+        ['nonportable-name.elpx', 'the-package-contains-an-invalid-path-x'],
         ['server-script.elpx', 'the-package-contains-a-forbidden-file-x'],
         ['htaccess.elpx', 'the-package-contains-a-forbidden-file-x'],
         ['duplicate-entries.elpx', 'the-package-contains-duplicate-entries-x'],
@@ -176,15 +177,24 @@ test.describe('publication and protected delivery', () => {
         const page = await anonymous.get(url);
         expect(page.status()).toBe(200);
         const headers = page.headers();
-        expect(headers['content-security-policy']).toMatch(/^sandbox allow-scripts allow-popups allow-forms/);
+        expect(headers['content-security-policy']).toMatch(/^sandbox allow-scripts allow-forms allow-downloads;/);
+        expect(headers['content-security-policy']).not.toContain('allow-popups');
+        expect(headers['referrer-policy']).toBe('no-referrer');
+        expect(headers['cache-control']).toContain('no-store');
         expect(headers['content-security-policy']).not.toContain('allow-same-origin');
         expect(headers['x-content-type-options']).toBe('nosniff');
         expect(headers['content-type']).toBe('text/html;charset=utf-8');
         expect(await page.text()).toContain('Really Simple Test Project');
 
         const base = url.replace(/index\.html$/, '');
+        expect(headers['content-security-policy']).toContain(`connect-src ${new URL(base, page.url()).href}`);
         const nested = await anonymous.get(`${base}html/page-1-1.html`);
         expect(nested.status()).toBe(200);
+        const child = '/o/exelearning-web/js/exe-external-media-child.min.js';
+        for (const html of [await page.text(), await nested.text()]) {
+            expect(html).toContain(`<script src="${child}"></script>`);
+        }
+        expect((await anonymous.get(child)).status()).toBe(200);
         const css = await anonymous.get(`${base}content/css/base.css`);
         expect(css.headers()['content-type']).toBe('text/css;charset=utf-8');
 
@@ -197,9 +207,10 @@ test.describe('publication and protected delivery', () => {
         expect((await anonymous.get(`${base}html/../../../../etc/passwd`)).status()).toBe(404);
         expect((await anonymous.get(`${base}missing.html`)).status()).toBe(404);
 
-        const range = await anonymous.get(`${base}content.xml`, { headers: { Range: 'bytes=0-4' } });
+        expect((await anonymous.get(`${base}content.xml`)).status()).toBe(404);
+        const range = await anonymous.get(`${base}content/css/base.css`, { headers: { Range: 'bytes=0-4' } });
         expect(range.status()).toBe(206);
-        expect(await range.text()).toBe('<?xml');
+        expect(await range.text()).toBe('.exe-');
         await anonymous.dispose();
     });
 

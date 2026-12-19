@@ -24,6 +24,3 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     }
     return element;
 }
-
-/** Sandbox for untrusted published content; mirrors the server CSP `sandbox` directive. */
-export const CONTENT_SANDBOX = 'allow-scripts allow-popups allow-forms allow-downloads allow-popups-to-escape-sandbox';

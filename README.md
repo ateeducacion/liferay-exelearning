@@ -34,9 +34,10 @@ standard management toolbar, and a reusable widget for pages.
 - **Edit** with the bundled static eXeLearning editor (*Edit with eXeLearning*). The editor talks to
   Liferay through eXeLearning's `postMessage` embedding protocol; saving stores a new Documents and
   Media version with optimistic concurrency, and success is reported only after the server stored it.
-- **Isolate** untrusted content: published HTML runs in a sandboxed iframe **and** under a
-  `Content-Security-Policy: sandbox` response header (opaque origin, no access to the portal
-  session), served only through short-lived signed URLs.
+- **Preview** author and theme scripts in an opaque origin, including in a detached preview.
+  Supported external videos play in their original position on request. Local media use HTTP
+  byte ranges. See [the security model](SECURITY.md#content-isolation-browser) for network access
+  and the scope of signed URLs.
 - **Respect Liferay permissions** everywhere: Documents and Media permissions on each resource,
   site scoping, virtual instances, and the *eXeLearning* application permission for authors.
 
@@ -63,6 +64,10 @@ both JAR files into Liferay's `deploy` folder. Full instructions, upgrade and un
 
 Requirements: Docker with ~6 GB of memory for the stack, Node.js 22+, GNU Make and Bun (only to
 build the editor from source). A local JDK 21 is optional: Gradle runs in a container otherwise.
+
+**Draft build.** The current `.editor-version` (v4.0.6) lacks the isolated preview runtime.
+[Set the review build variables](docs/development.md#isolated-preview-review-build) before
+running `make up`. The web module can display published courses without the editor.
 
 ```bash
 cp .env.example .env     # set your own development passwords

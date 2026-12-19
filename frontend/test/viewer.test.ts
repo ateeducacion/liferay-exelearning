@@ -66,6 +66,17 @@ describe('exelearning-viewer', () => {
 });
 
 describe('define', () => {
+    it('only observes the published widget and administration preview', () => {
+        const observe = vi.fn();
+        vi.stubGlobal('exeExternalMediaHost', { observe });
+        try {
+            define();
+            expect(observe).toHaveBeenCalledWith('iframe.exe-viewer-frame, iframe.exe-preview-frame');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('registers the elements once', () => {
         const registry = { get: vi.fn(() => undefined), define: vi.fn() };
         define(registry as unknown as CustomElementRegistry);

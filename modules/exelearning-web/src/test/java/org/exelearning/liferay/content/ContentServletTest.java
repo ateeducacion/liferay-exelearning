@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import java.util.Arrays;
+
 import javax.servlet.http.HttpServletRequest;
 
 import org.exelearning.liferay.publication.PublicationStore;
@@ -72,6 +74,18 @@ public class ContentServletTest {
 			_COMPANY_ID
 		);
 
+		Mockito.when(
+			_portal.getPortalURL(Mockito.any(HttpServletRequest.class))
+		).thenReturn(
+			"https://portal.example"
+		);
+
+		Mockito.when(
+			_portal.getPathModule()
+		).thenReturn(
+			"/o"
+		);
+
 		TestZips.setField(
 			_contentServlet, "_exeResourceService", _exeResourceService);
 		TestZips.setField(_contentServlet, "_portal", _portal);
@@ -122,6 +136,7 @@ public class ContentServletTest {
 	@Test
 	public void testReportsMissingFilesAndRevisions() throws Exception {
 		Assert.assertEquals(404, _get("/" + _token() + "/missing.html").status);
+		Assert.assertEquals(404, _get("/" + _token() + "/content.xml").status);
 		Assert.assertEquals(404, _get("/" + _token() + "/../../p.elpx").status);
 
 		Mockito.when(
@@ -136,11 +151,14 @@ public class ContentServletTest {
 
 	@Test
 	public void testServesSandboxedContent() throws Exception {
-		ServletMocks.Recorder recorder = _get("/" + _token() + "/");
+		String token = _token();
+
+		ServletMocks.Recorder recorder = _get("/" + token + "/");
 
 		Assert.assertEquals(200, recorder.status);
 		Assert.assertEquals(
-			"<html><body>Home</body></html>", recorder.bodyText());
+			"<html>" + _SCRIPT + "<body>Home</body></html>",
+			recorder.bodyText());
 		Assert.assertEquals("text/html; charset=utf-8", recorder.contentType);
 
 		String contentSecurityPolicy = recorder.headers.get(
@@ -150,34 +168,108 @@ public class ContentServletTest {
 			contentSecurityPolicy.startsWith(
 				"sandbox " + ContentServlet.SANDBOX + ";"));
 		Assert.assertFalse(contentSecurityPolicy.contains("allow-same-origin"));
+		Assert.assertFalse(contentSecurityPolicy.contains("allow-popups"));
+		Assert.assertTrue(contentSecurityPolicy.contains("frame-src 'self';"));
+		Assert.assertTrue(contentSecurityPolicy.contains("form-action 'none'"));
+		Assert.assertTrue(
+			contentSecurityPolicy.endsWith(
+				"connect-src https://portal.example/o/exelearning-content/" +
+					token + "/"));
 		Assert.assertTrue(
 			contentSecurityPolicy.contains("frame-ancestors 'self'"));
 
 		Assert.assertEquals(
 			"nosniff", recorder.headers.get("X-Content-Type-Options"));
 		Assert.assertEquals(
-			"strict-origin-when-cross-origin",
-			recorder.headers.get("Referrer-Policy"));
+			"no-referrer", recorder.headers.get("Referrer-Policy"));
 		Assert.assertEquals(
-			"private, max-age=3600", recorder.headers.get("Cache-Control"));
+			"private, no-store, no-transform",
+			recorder.headers.get("Cache-Control"));
 
 		recorder = _get("/" + _token() + "/html/page-2.html");
 
 		Assert.assertEquals(
-			"<html><body>Page 2</body></html>", recorder.bodyText());
+			"<html>" + _SCRIPT + "<body>Page 2</body></html>",
+			recorder.bodyText());
+	}
+
+	@Test
+	public void testInjectsBeforeAuthorScriptsAndPreservesBytes()
+		throws Exception {
+
+		String head =
+			"\uFEFF<!DOCTYPE html>\n<HTML lang=\"es\"><HEAD id=\"main\">";
+		String body =
+			"<script>document.title = 'vídeo'</script></HEAD>" +
+				"é".repeat(9000);
+
+		Files.writeString(_publication.resolve("entry.HTM"), head + body);
+
+		String path = "/" + _token() + "/entry.HTM";
+
+		String expected = head + _SCRIPT + body;
+
+		byte[] bytes = expected.getBytes(StandardCharsets.UTF_8);
+
+		ServletMocks.Recorder recorder = _get(path);
+
+		Assert.assertEquals(expected, recorder.bodyText());
+		Assert.assertEquals(bytes.length, recorder.contentLength);
+
+		recorder = _request(path, "HEAD", null);
+
+		Assert.assertEquals(bytes.length, recorder.contentLength);
+		Assert.assertEquals("", recorder.bodyText());
+
+		recorder = _request(path, "GET", "bytes=8180-8300");
+
+		Assert.assertEquals(206, recorder.status);
+		Assert.assertArrayEquals(
+			Arrays.copyOfRange(bytes, 8180, 8301), recorder.body.toByteArray());
+
+		Assert.assertEquals(
+			head + body, Files.readString(_publication.resolve("entry.HTM")));
+	}
+
+	@Test
+	public void testMediaBypassesHtmlInjection() throws Exception {
+		Files.writeString(_publication.resolve("clip.mp4"), "123456789");
+
+		ServletMocks.Recorder recorder = _request(
+			"/" + _token() + "/clip.mp4", "GET", "bytes=-4");
+
+		Assert.assertEquals(206, recorder.status);
+		Assert.assertEquals("6789", recorder.bodyText());
+		Assert.assertEquals("video/mp4", recorder.contentType);
+		Assert.assertEquals(
+			"sandbox; default-src 'none'; frame-ancestors 'self'",
+			recorder.headers.get("Content-Security-Policy"));
 	}
 
 	@Rule
 	public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
 	private ServletMocks.Recorder _get(String pathInfo) throws Exception {
+		return _request(pathInfo, "GET", null);
+	}
+
+	private ServletMocks.Recorder _request(
+			String pathInfo, String method, String range)
+		throws Exception {
+
 		HttpServletRequest httpServletRequest = Mockito.mock(
 			HttpServletRequest.class);
 
 		Mockito.when(
+			httpServletRequest.getHeader("Range")
+		).thenReturn(
+			range
+		);
+
+		Mockito.when(
 			httpServletRequest.getMethod()
 		).thenReturn(
-			"GET"
+			method
 		);
 
 		Mockito.when(
@@ -198,6 +290,10 @@ public class ContentServletTest {
 			_KEY, _COMPANY_ID, _FILE_ENTRY_ID, "1.0",
 			(System.currentTimeMillis() / 1000) + 3600);
 	}
+
+	private static final String _SCRIPT =
+		"<script src=\"/o/exelearning-web/js" +
+			"/exe-external-media-child.min.js\"></script>";
 
 	private static final long _COMPANY_ID = 10L;
 

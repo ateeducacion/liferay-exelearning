@@ -15,6 +15,13 @@
 - The editor is not modified. Its source code is available from the upstream repository at the
   recorded commit.
 
+## External media player
+
+The web bundle ships the unmodified host and child scripts, manifest and verifier from the same
+editor build (`static/app/common/exe_external_media/dist/`). Copyright 2026 eXeLearning Team.
+The scripts are dual licensed under AGPL-3.0-or-later or GPL-3.0-or-later. This integration
+uses the AGPL option. The embedded license headers and upstream version information are retained.
+
 ## Test fixtures
 
 Packages in `tests/fixtures/valid/` are used for tests and the development demo only and are not

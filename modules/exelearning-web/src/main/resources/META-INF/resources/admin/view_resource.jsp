@@ -160,7 +160,7 @@ request.setAttribute("exelearning.listURL", redirect);
 			<div class="sheet-section">
 				<h3 class="sheet-subtitle"><liferay-ui:message arguments="<%= previewVersion %>" key="preview-of-version-x" /></h3>
 
-				<iframe allow="fullscreen" class="exe-preview-frame" referrerpolicy="strict-origin-when-cross-origin" sandbox="<%= ContentServlet.SANDBOX %>" src="<%= HtmlUtil.escapeAttribute(previewURL) %>" title="<%= HtmlUtil.escapeAttribute(exeResource.getTitle()) %>"></iframe>
+				<iframe allow="fullscreen; autoplay; encrypted-media; picture-in-picture" class="exe-preview-frame" referrerpolicy="no-referrer" sandbox="<%= ContentServlet.SANDBOX %>" src="<%= HtmlUtil.escapeAttribute(previewURL) %>" title="<%= HtmlUtil.escapeAttribute(exeResource.getTitle()) %>"></iframe>
 			</div>
 		</c:if>
 	</div>

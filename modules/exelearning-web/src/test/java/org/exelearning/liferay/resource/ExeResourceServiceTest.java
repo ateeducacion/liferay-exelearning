@@ -7,6 +7,7 @@ package org.exelearning.liferay.resource;
 
 import com.liferay.document.library.kernel.exception.DuplicateFileEntryException;
 import com.liferay.document.library.kernel.exception.DuplicateFolderNameException;
+import com.liferay.document.library.kernel.exception.FileSizeException;
 import com.liferay.document.library.kernel.exception.NoSuchFileEntryException;
 import com.liferay.document.library.kernel.exception.NoSuchFolderException;
 import com.liferay.document.library.kernel.model.DLVersionNumberIncrease;
@@ -1012,6 +1013,8 @@ public class ExeResourceServiceTest {
 				ArgumentMatchers.any(ServiceContext.class))
 		).thenThrow(
 			new PortalException("Database unavailable")
+		).thenThrow(
+			new FileSizeException(500L)
 		);
 
 		try {
@@ -1023,6 +1026,21 @@ public class ExeResourceServiceTest {
 		catch (PortalException portalException) {
 			Assert.assertEquals(
 				"Database unavailable", portalException.getMessage());
+		}
+
+		Assert.assertEquals(0, _stagingCount());
+
+		try {
+			_exeResourceService.addResource(
+				LiferayMocks.GROUP_ID, "demo.elpx", _stream(_package()));
+
+			Assert.fail();
+		}
+		catch (ElpxException elpxException) {
+			Assert.assertEquals(
+				"the-file-exceeds-the-maximum-upload-size-x",
+				elpxException.getKey());
+			Assert.assertEquals(500L, elpxException.getArguments()[0]);
 		}
 
 		Assert.assertEquals(0, _stagingCount());

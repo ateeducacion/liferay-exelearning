@@ -55,7 +55,7 @@ import org.osgi.service.component.annotations.Reference;
 		"osgi.http.whiteboard.servlet.name=org.exelearning.liferay.editor.EditorServlet",
 		"osgi.http.whiteboard.servlet.pattern=" + EditorServlet.PATH + "/*"
 	},
-	service = Servlet.class
+	service = {EditorServlet.class, Servlet.class}
 )
 public class EditorServlet extends HttpServlet {
 
@@ -68,19 +68,19 @@ public class EditorServlet extends HttpServlet {
 
 	/**
 	 * Returns the bundle with the static editor, or <code>null</code> when it
-	 * is not installed.
+	 * is absent or predates isolated previews.
 	 */
 	public Bundle getEditorBundle() {
 		Bundle bundle = _editorBundle;
 
-		if ((bundle != null) && (bundle.getState() != Bundle.UNINSTALLED)) {
+		if ((bundle != null) && _isCompatible(bundle)) {
 			return bundle;
 		}
 
 		for (Bundle candidate : _bundleContext.getBundles()) {
 			if (EDITOR_BUNDLE_SYMBOLIC_NAME.equals(
 					candidate.getSymbolicName()) &&
-				(candidate.getState() != Bundle.UNINSTALLED)) {
+				_isCompatible(candidate)) {
 
 				_editorBundle = candidate;
 
@@ -255,6 +255,24 @@ public class EditorServlet extends HttpServlet {
 		}
 
 		return portalURL;
+	}
+
+	// The web bundle can be upgraded independently of an installed editor.
+	// Verify the player bytes during packaging, then check availability here.
+
+	private boolean _isCompatible(Bundle bundle) {
+		String media = STATIC_DIRECTORY + "app/common/exe_external_media/dist/";
+
+		return (bundle.getState() != Bundle.UNINSTALLED) &&
+			   (bundle.getEntry(STATIC_DIRECTORY + "index.html") != null) &&
+			   (bundle.getEntry(STATIC_DIRECTORY + "app/preview.html") !=
+				   null) &&
+			   (bundle.getEntry(media + "exe-external-media.manifest.json") !=
+				   null) &&
+			   (bundle.getEntry(media + "exe-external-media-host.min.js") !=
+				   null) &&
+			   (bundle.getEntry(media + "exe-external-media-child.min.js") !=
+				   null);
 	}
 
 	private void _sendIndex(

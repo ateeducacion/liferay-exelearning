@@ -72,7 +72,7 @@ No custom database tables (see ADR-2575-02).
 ## Embedded editor message flow
 
 ```text
-Liferay page (EditorBridge)                      Editor iframe (EmbeddingBridge, v4.0.5)
+Liferay page (EditorBridge)                      Editor iframe (EmbeddingBridge)
   create iframe /o/exelearning-editor/index.html
                                  ◀── EXELEARNING_READY {version, capabilities}   (stage 1)
                                  ◀── DOCUMENT_LOADED {projectId, pageCount}       (stage 2)
@@ -103,11 +103,17 @@ hence the documented `REQUEST_EXPORT` fallback.
   eXeLearning application permission and Documents and Media *Add Document*.
 - Invisible resources are reported as not found; resources must belong to the requested site and
   company; widgets only show resources of their own site.
-- Signed content tokens carry the authorization decision to the sandboxed content, which has no
-  session.
+- Signed URLs identify one version and its expiry. The servlet relies on that grant independently
+  of any session cookies.
 
 ## Content isolation
 
-See ADR-2575-03 and `SECURITY.md`: sandboxed iframe without `allow-same-origin`, CSP `sandbox` on
-every response, `frame-ancestors 'self'`, `nosniff`, restrictive `Permissions-Policy`,
-`strict-origin-when-cross-origin` referrer policy, signed expiring URLs, Range support for media.
+The [delivery decision](adr/ADR-2575-03-isolate-content-in-an-opaque-origin.md) and
+[shared player decision](adr/ADR-2575-07-share-the-isolated-preview-player.md) describe the
+two layers. Liferay checks permissions and serves files with a signed URL, CSP sandbox and
+HTTP byte ranges. The shared eXeLearning JavaScript handles external media and per-document
+activity storage. The web module contains a verified copy for the widget and the manager.
+Editor previews, including detached tabs, use the same build from the editor bundle.
+
+See [the security model](../../SECURITY.md#content-isolation-browser) for granted capabilities,
+network access and URL lifetime.

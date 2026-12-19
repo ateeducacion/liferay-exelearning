@@ -12,5 +12,6 @@ ADR-2232-01 in the core repository). All records here belong to
 | [ADR-2575-04](ADR-2575-04-bundle-a-pinned-static-editor.md) | Bundle a pinned static eXeLearning editor in its own OSGi bundle |
 | [ADR-2575-05](ADR-2575-05-reuse-liferay-permissions.md) | Reuse Documents and Media permissions; gate authoring with the application permission |
 | [ADR-2575-06](ADR-2575-06-explicit-publication-and-stable-references.md) | Version every save, publish explicitly, reference resources by document ID |
+| [ADR-2575-07](ADR-2575-07-share-the-isolated-preview-player.md) | Share the isolated preview player across both OSGi bundles |
 
 New decisions use the next free sequence of their own tracking issue and start as `Proposed`.

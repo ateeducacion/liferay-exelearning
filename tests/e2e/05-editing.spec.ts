@@ -41,6 +41,21 @@ test('E2E-05/06 an editor changes a resource, saves it and republishes it', asyn
 
     const reopened = await openEditor(page, resource.title);
     await expect(descriptionField(page)).toHaveValue(newDescription);
+    const editor = page.frameLocator('iframe.exe-editor-frame');
+    await editor.locator('#head-bottom-preview').click();
+    const preview = editor.frameLocator('#preview-iframe');
+    await expect(preview.locator('body')).toContainText('Really Simple Test Project');
+    expect(await preview.locator('html').evaluate(() => window.origin)).toBe('null');
+
+    const opened = page.context().waitForEvent('page');
+    await editor.locator('#preview-extract-button').click();
+    const tab = await opened;
+    const detached = tab.frameLocator('iframe[sandbox]');
+    await expect(detached.locator('body')).toContainText('Really Simple Test Project');
+    expect(await detached.locator('html').evaluate(() => window.origin)).toBe('null');
+    expect(await tab.evaluate(() => window.opener === null)).toBe(true);
+    await tab.close();
+
     await reopened.getByRole('button', { name: 'Close' }).click();
 
     // The page still shows 1.0 until the new revision is published.

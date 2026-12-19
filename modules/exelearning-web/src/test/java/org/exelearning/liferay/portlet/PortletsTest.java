@@ -35,6 +35,7 @@ import javax.portlet.WindowState;
 
 import org.exelearning.liferay.configuration.ExeLearningConfiguration;
 import org.exelearning.liferay.constants.ExeLearningPortletKeys;
+import org.exelearning.liferay.editor.EditorServlet;
 import org.exelearning.liferay.resource.ExeResource;
 import org.exelearning.liferay.resource.ExeResourceService;
 import org.exelearning.liferay.test.LiferayMocks;
@@ -49,6 +50,8 @@ import org.junit.rules.TemporaryFolder;
 
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
+
+import org.osgi.framework.Bundle;
 
 /**
  * Exercises the portlets through the real MVC portlet lifecycle with a
@@ -180,6 +183,17 @@ public class PortletsTest {
 			invocation -> "<" + invocation.getArgument(1) + ">"
 		);
 
+		EditorServlet editorServlet = Mockito.mock(EditorServlet.class);
+
+		Mockito.when(
+			editorServlet.getEditorBundle()
+		).thenReturn(
+			Mockito.mock(Bundle.class)
+		);
+
+		TestZips.setField(
+			exeLearningAdminPortlet, "_editorServlet", editorServlet);
+
 		TestZips.setField(
 			exeLearningAdminPortlet, "_exeResourceService",
 			_exeResourceService(true));
@@ -214,6 +228,23 @@ public class PortletsTest {
 
 		Assert.assertEquals("<save>", jsonObject.getString("save"));
 		Assert.assertEquals(FrontendStrings.keys.size(), jsonObject.length());
+
+		Mockito.when(
+			editorServlet.getEditorBundle()
+		).thenReturn(
+			null
+		);
+
+		exeLearningAdminPortlet.prepare(_renderRequest);
+
+		exeLearningAdminDisplayContext =
+			(ExeLearningAdminDisplayContext)_attributes.get(
+				ExeLearningAdminPortlet.DISPLAY_CONTEXT);
+
+		Assert.assertFalse(exeLearningAdminDisplayContext.isEditorEnabled());
+
+		Assert.assertEquals(
+			"", _attributes.get(ExeLearningAdminPortlet.EDITOR_URL));
 
 		_attributes.clear();
 

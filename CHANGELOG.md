@@ -7,6 +7,20 @@ eXeLearning editor, as the other eXeLearning plugins do.
 
 ## [Unreleased]
 
+### Added
+
+- Play supported external videos in place from the widget and the resource preview
+
+### Changed
+
+- Run author and theme scripts in isolated documents with separate activity storage
+- Require an editor with isolated previews for editing, including previews opened in another tab
+- Reject reserved filename characters such as `?` on new uploads and saves while retaining access to stored revisions
+
+### Fixed
+
+- Report the Liferay file size limit when Documents and Media refuses a large package
+
 ## [4.0.5] - 2026-10-20
 
 First release, bundling eXeLearning editor v4.0.5. Implements

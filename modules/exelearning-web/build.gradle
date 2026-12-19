@@ -37,6 +37,12 @@ jacocoTestReport {
 }
 
 processResources {
+	// Keep published resources playable even when the editor bundle is absent.
+	from(rootProject.file("build/exelearning-editor/static/app/common/exe_external_media/dist")) {
+		include "exe-external-media-*.min.js", "exe-external-media.manifest.json", "verify.mjs"
+		into "META-INF/resources/js"
+	}
+
 	from(rootProject.file("frontend/dist")) {
 		include "exelearning.css", "exelearning.js"
 		into "META-INF/resources/js"

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN, fixture, login, uniqueName, uploadOk } from '../support/liferay';
+import { ADMIN, fixture, login, publish, uniqueName, uploadOk } from '../support/liferay';
+import { CONTENT_XML, zip } from '../support/zip';
 import { adminContext, content, openResource, pageFor, resourceAction, status } from './helpers';
 
 test('E2E-03 a published resource renders with navigation, assets and interactive activities', async ({ page }) => {
@@ -42,4 +43,51 @@ test('E2E-03 a published resource renders with navigation, assets and interactiv
     await game.getByRole('button', { name: /Comprobar|Check/ }).click();
     await expect(game).toContainText(/Puntuación|Score|correct|Correcto|superada/i);
     await admin.dispose();
+});
+
+test('the manager and guest widget play external video in its original slot on request', async ({ page }) => {
+    const { admin, groupId } = await adminContext();
+    const name = uniqueName('e2e-inline');
+    const data = zip([
+        { name: 'content.xml', data: CONTENT_XML.replace('Adversarial fixture', name) },
+        {
+            name: 'index.html',
+            data: `<!doctype html><html><head><title>Video</title></head><body>
+                <p id="status">Waiting</p>
+                <script>document.getElementById('status').textContent = self.origin;</script>
+                <iframe width="420" height="236" title="Video" src="https://www.youtube.com/embed/aqz-KE-bpKQ"></iframe>
+            </body></html>`,
+        },
+    ]);
+    const resource = await uploadOk(admin, groupId, data, name);
+    await publish(admin, resource.id, resource.version);
+    const path = await pageFor(admin, groupId, 'e2e-inline', resource.id);
+    await admin.dispose();
+
+    // Exercise the real player bridge without contacting a video provider in CI.
+    await page.route(/^https:\/\/www\.youtube(-nocookie)?\.com\//, route => route.abort());
+    await login(page, ADMIN);
+    await openResource(page, resource.title);
+    for (const selector of ['iframe.exe-preview-frame', 'iframe.exe-viewer-frame']) {
+        if (selector === 'iframe.exe-viewer-frame') {
+            await page.context().clearCookies();
+            await page.goto(path);
+        }
+        const course = page.frameLocator(selector);
+        await expect(course.locator('#status')).toHaveText('null');
+        const slot = course.locator('[data-exe-embed-facade]');
+        await expect(slot).toBeVisible();
+        const player = page.locator('iframe[src*="youtube-nocookie.com/embed/aqz-KE-bpKQ"]');
+        await expect(player).toHaveCount(0);
+        await slot.getByRole('button').first().click();
+        await expect(player).toBeVisible();
+        await expect
+            .poll(async () => {
+                const box = await player.boundingBox();
+                const target = await slot.boundingBox();
+                if (!box || !target) return false;
+                return (['x', 'y', 'width', 'height'] as const).every(k => Math.abs(box[k] - target[k]) < 3);
+            })
+            .toBe(true);
+    }
 });

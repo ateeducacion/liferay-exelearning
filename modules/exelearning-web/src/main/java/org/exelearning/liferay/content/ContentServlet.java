@@ -9,6 +9,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.repository.model.FileVersion;
+import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.Portal;
 
 import java.io.ByteArrayInputStream;
@@ -118,7 +119,27 @@ public class ContentServlet extends HttpServlet {
 				return;
 			}
 
+			String revision =
+				_portal.getPathModule() +
+					ExeResourceService.CONTENT_SERVLET_PATH + "/" + token + "/";
+
 			String relativePath = pathInfo.substring(index + 1);
+
+			// Liferay truncates pathInfo at a decoded question mark. Read
+			// legacy filenames from the original path of this revision.
+
+			String requestURI = _portal.getOriginalServletRequest(
+				httpServletRequest
+			).getRequestURI();
+
+			if ((requestURI.contains("%3F") || requestURI.contains("%3f")) &&
+				requestURI.startsWith(revision)) {
+
+				String path = requestURI.substring(revision.length());
+
+				relativePath = HttpComponentsUtil.decodePath(
+					path.replace("+", "%2B"));
+			}
 
 			if (relativePath.isEmpty() || relativePath.endsWith("/")) {
 				relativePath += ElpxArchive.INDEX_HTML;
@@ -153,7 +174,7 @@ public class ContentServlet extends HttpServlet {
 				"Cache-Control", "private, no-store, no-transform");
 			httpServletResponse.setHeader(
 				"Content-Security-Policy",
-				html ? _documentPolicy(httpServletRequest, token) :
+				html ? _documentPolicy(httpServletRequest, revision) :
 					"sandbox; default-src 'none'; frame-ancestors 'self'");
 			httpServletResponse.setHeader(
 				"Cross-Origin-Resource-Policy", "cross-origin");
@@ -196,15 +217,12 @@ public class ContentServlet extends HttpServlet {
 	// Limit it to this signed revision, including the trailing slash.
 
 	private String _documentPolicy(
-		HttpServletRequest httpServletRequest, String token) {
+		HttpServletRequest httpServletRequest, String revision) {
 
 		URI portal = URI.create(_portal.getPortalURL(httpServletRequest));
 
-		URI revision = portal.resolve(
-			_portal.getPathModule() + ExeResourceService.CONTENT_SERVLET_PATH +
-				"/" + token + "/");
-
-		return CONTENT_SECURITY_POLICY + "; connect-src " + revision;
+		return CONTENT_SECURITY_POLICY + "; connect-src " +
+			portal.resolve(revision);
 	}
 
 	/**

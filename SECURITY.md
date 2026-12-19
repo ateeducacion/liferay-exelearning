@@ -33,7 +33,8 @@ package on the first problem:
 - entry names that are absolute, contain `..`, backslashes, drive letters or URL schemes, control
   characters or excessive length;
 - reserved characters (`<`, `>`, `:`, `"`, `|`, `?`, `*`) on new uploads and saves. Existing revisions
-  retain the previous filename rules when read or rebuilt on a compatible filesystem;
+  retain the previous filename rules when read or rebuilt on a compatible filesystem. A legacy
+  encoded question mark is recovered only from the same signed path before normal validation;
 - duplicates, including case-insensitive ones;
 - server configuration or server-executable files (`.htaccess`, `web.config`, `.php*`, `.jsp*`,
   `.asp*`, `.cgi`, `.pl`, `.py`, ...), following the WordPress and Omeka S integrations;

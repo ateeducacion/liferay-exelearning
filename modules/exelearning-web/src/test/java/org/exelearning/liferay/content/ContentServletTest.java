@@ -75,6 +75,19 @@ public class ContentServletTest {
 		);
 
 		Mockito.when(
+			_portal.getOriginalServletRequest(
+				Mockito.any(HttpServletRequest.class))
+		).thenReturn(
+			_originalRequest
+		);
+
+		Mockito.when(
+			_originalRequest.getRequestURI()
+		).thenReturn(
+			"/o/exelearning-content/"
+		);
+
+		Mockito.when(
 			_portal.getPortalURL(Mockito.any(HttpServletRequest.class))
 		).thenReturn(
 			"https://portal.example"
@@ -114,6 +127,42 @@ public class ContentServletTest {
 			).startsWith(
 				"attachment; filename=\"demo.elpx\""
 			));
+	}
+
+	@Test
+	public void testReadsStoredNamesTruncatedByPortalDispatch()
+		throws Exception {
+
+		String token = _token();
+
+		String prefix = "/o/exelearning-content/" + token + "/";
+
+		Mockito.when(
+			_originalRequest.getRequestURI()
+		).thenReturn(
+			prefix + "media/a+b%3F.txt", prefix + "media/a+b%3f.txt",
+			"/unrelated/media/a+b%3F.txt"
+		);
+
+		PublicationStore store = Mockito.mock(PublicationStore.class);
+
+		Mockito.when(
+			_exeResourceService.getPublicationStore()
+		).thenReturn(
+			store
+		);
+
+		Mockito.when(
+			store.resolve(_publication, "media/a+b?.txt")
+		).thenReturn(
+			_publication.resolve("index.html")
+		);
+
+		String path = "/" + token + "/media/a+b";
+
+		Assert.assertEquals(200, _get(path).status);
+		Assert.assertEquals(200, _get(path).status);
+		Assert.assertEquals(404, _get(path).status);
 	}
 
 	@Test
@@ -304,6 +353,8 @@ public class ContentServletTest {
 	private final ContentServlet _contentServlet = new ContentServlet();
 	private final ExeResourceService _exeResourceService = Mockito.mock(
 		ExeResourceService.class);
+	private final HttpServletRequest _originalRequest = Mockito.mock(
+		HttpServletRequest.class);
 	private Path _package;
 	private final Portal _portal = Mockito.mock(Portal.class);
 	private Path _publication;

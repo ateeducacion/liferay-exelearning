@@ -28,8 +28,9 @@ test('E2E-03 a published resource renders with navigation, assets and interactiv
 
     const links = frame.locator('#siteNav a').filter({ visible: true });
     expect(await links.count()).toBeGreaterThan(3);
+    const viewer = page.frame({ url: /\/o\/exelearning-content\// });
     await links.nth(2).click();
-    await expect.poll(() => frame.locator('html').evaluate(() => location.pathname)).toMatch(/\/html\/.+\.html$/);
+    await expect.poll(() => viewer?.url()).toMatch(/\/html\/.+\.html(?:[?#]|$)/);
 
     // Interactive activity: the true/false iDevice evaluates the learner's answer.
     const quiz = await uploadOk(admin, groupId, fixture('valid/true-or-false.elpx'), uniqueName('e2e-quiz'));

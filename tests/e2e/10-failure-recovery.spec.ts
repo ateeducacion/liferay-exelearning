@@ -29,8 +29,11 @@ test('E2E-10 failed saves and publications keep the published revision working',
     expect(detail.version).toBe('1.0');
 
     // The editor shortcut retries through the same save button.
-    await page.frameLocator('iframe.exe-editor-frame').locator('#head-bottom-preview').press('Control+s');
+    const downloads: string[] = [];
+    page.on('download', file => downloads.push(file.suggestedFilename()));
+    await page.frameLocator('iframe.exe-editor-frame').locator('#head-bottom-preview').press('ControlOrMeta+s');
     await expect(dialog.locator('.exe-editor-status')).toHaveText('Saved as version 1.1.', { timeout: 60_000 });
+    expect(downloads).toEqual([]);
     page.once('dialog', d => d.accept());
     await dialog.getByRole('button', { name: 'Close' }).click();
 

@@ -58,7 +58,7 @@ async function load(ctx: ReturnType<typeof setup>) {
     const opened = ctx.dialog.open();
     await flush();
     ctx.send({ type: 'EXELEARNING_READY', version: 'v4.0.5', capabilities: [] });
-    ctx.send({ type: 'DOCUMENT_LOADED', projectId: null, isDirty: false, pageCount: 3 });
+    ctx.send({ type: 'DOCUMENT_LOADED', projectId: null, isDirty: false, pageCount: 1, projectImported: false });
     await flush();
     ctx.send({ type: 'OPEN_FILE_SUCCESS', requestId: ctx.last().requestId, projectId: 'p' });
     await opened;
@@ -90,6 +90,37 @@ describe('EditorDialog', () => {
         expect(ctx.fetch.requests[0]?.headers.get('Accept')).toBe('application/zip');
         expect(document.body.contains(ctx.dialog.dialog)).toBe(true);
         expect(ctx.dialog.dialog.querySelector('button.btn-primary')?.hasAttribute('disabled')).toBe(false);
+    });
+
+    it('stops at a document load error without opening or saving a blank revision', async () => {
+        const ctx = setup();
+        const opened = ctx.dialog.open();
+        ctx.send({ type: 'EXELEARNING_READY' });
+        ctx.send({ type: 'DOCUMENT_LOAD_ERROR', error: 'Import cancelled' });
+        await opened;
+        expect(ctx.dialog.state).toBe('error');
+        expect(ctx.dialog.dialog.textContent).toContain('Import cancelled');
+        expect(await ctx.dialog.save()).toBe(false);
+        expect(ctx.posted).toHaveLength(0);
+    });
+
+    it('requires the current OPEN_FILE request to succeed before saving', async () => {
+        const ctx = setup();
+        const opened = ctx.dialog.open();
+        ctx.send({ type: 'EXELEARNING_READY' });
+        ctx.send({ type: 'DOCUMENT_LOADED', projectImported: false });
+        await flush();
+        const request = ctx.last();
+        expect(request.type).toBe('OPEN_FILE');
+        ctx.send({ type: 'OPEN_FILE_SUCCESS', requestId: 'stale' });
+        expect(await ctx.dialog.save()).toBe(false);
+        ctx.send({ type: 'OPEN_FILE_ERROR', requestId: request.requestId, error: 'Import cancelled' });
+        await opened;
+        expect(ctx.dialog.state).toBe('error');
+        expect(ctx.dialog.dialog.querySelector('button.btn-primary')?.hasAttribute('disabled')).toBe(true);
+        expect(await ctx.dialog.save()).toBe(false);
+        expect(ctx.posted).toHaveLength(1);
+        expect(ctx.fetch.requests).toHaveLength(1);
     });
 
     it('reports a load failure and keeps saving disabled', async () => {

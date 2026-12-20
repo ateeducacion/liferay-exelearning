@@ -86,7 +86,7 @@ Set these in the shell that runs `make build`, `make up` or `make package`.
 ```bash
 export EXELEARNING_EDITOR_REPO_URL=https://github.com/ateeducacion/exelearning.git
 export EXELEARNING_EDITOR_REF_TYPE=commit
-export EXELEARNING_EDITOR_REF=3e83b8585981a25411cf6bc9107c3e7eed830f8c
+export EXELEARNING_EDITOR_REF=ece9fd3d4eb606e1705ad79b9c789fde6494951c
 ```
 
 `build-editor.sh` checks the preview shell and the upstream media build hash on fresh builds

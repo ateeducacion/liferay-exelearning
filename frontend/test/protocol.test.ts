@@ -32,6 +32,13 @@ describe('parseEditorMessage', () => {
         });
     });
 
+    it('accepts a document load failure without a request id', () => {
+        expect(parseEditorMessage({ type: 'DOCUMENT_LOAD_ERROR' })).toEqual({
+            type: 'DOCUMENT_LOAD_ERROR',
+            error: 'Document load failed',
+        });
+    });
+
     it('parses state events and ignores unknown events', () => {
         expect(
             parseEditorMessage({ type: 'EXELEARNING_EVENT', event: 'PROJECT_DIRTY', data: { isDirty: true } }),

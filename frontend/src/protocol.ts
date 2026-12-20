@@ -72,6 +72,7 @@ export interface EventMessage {
 export type EditorMessage =
     | ReadyMessage
     | DocumentLoadedMessage
+    | { type: 'DOCUMENT_LOAD_ERROR'; error: string }
     | OpenFileSuccessMessage
     | SaveFileMessage
     | ExportFileMessage
@@ -139,6 +140,8 @@ export function parseEditorMessage(raw: unknown): EditorMessage | null {
                     ? raw.capabilities.filter((c): c is string => typeof c === 'string')
                     : [],
             };
+        case 'DOCUMENT_LOAD_ERROR':
+            return { type, error: str(raw.error) ?? 'Document load failed' };
         case 'DOCUMENT_LOADED':
             return {
                 type,

@@ -88,6 +88,10 @@ Liferay page (EditorBridge)                      Editor iframe (EmbeddingBridge)
   "Saved as version 1.1" only after 200
 ```
 
+The initial document is blank. Its `DOCUMENT_LOADED` may report `projectImported: false`.
+Only the matching `OPEN_FILE_SUCCESS` enables saving the revision. A `DOCUMENT_LOAD_ERROR`
+without a request ID or a matching `OPEN_FILE_ERROR` leaves Save disabled.
+
 The bridge accepts only messages whose `source` is the editor window and whose `origin` is the
 editor origin, correlates responses by `requestId`, times out unanswered requests and never posts
 to `*`. The editor accepts messages only from `trustedOrigins` (the portal origin plus

@@ -216,6 +216,12 @@ export class EditorBridge {
                 }
                 return;
         }
+        if (!('requestId' in message)) {
+            const error = new EditorRequestError(message.error);
+            this.readyWaiter.reject(error);
+            this.documentWaiter.reject(error);
+            return;
+        }
         const entry = this.pending.get(message.requestId);
         if (!entry) {
             return;

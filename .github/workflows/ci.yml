@@ -182,7 +182,7 @@ jobs:
     # Draft integration with ateeducacion/exelearning#55. Remove when the
     # compatible editor is released and pinned in .editor-version.
     env:
-      EXELEARNING_EDITOR_REF: "0ba2f7d17b54515d81197c07683b9a7d1b3cd59e"
+      EXELEARNING_EDITOR_REF: "e277695be7e211461986433b7715dae3c0b47a7d"
       EXELEARNING_EDITOR_REF_TYPE: commit
       EXELEARNING_EDITOR_REPO_URL: https://github.com/ateeducacion/exelearning.git
     steps:

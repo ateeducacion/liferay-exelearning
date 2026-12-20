@@ -93,6 +93,23 @@ describe('EditorDialog', () => {
         expect(ctx.dialog.dialog.querySelector('button.btn-primary')?.hasAttribute('disabled')).toBe(false);
     });
 
+    it('keeps the discard warning when a style changes before the file finishes opening', async () => {
+        const ctx = setup([], () => false);
+        const opened = ctx.dialog.open();
+        await flush();
+        ctx.send({ type: 'EXELEARNING_READY' });
+        ctx.send({ type: 'DOCUMENT_LOADED', projectImported: false });
+        await flush();
+        ctx.send({ type: 'EXELEARNING_EVENT', event: 'PROJECT_DIRTY' });
+        ctx.send({ type: 'DOCUMENT_LOADED', projectImported: true, isDirty: true });
+        ctx.send({ type: 'OPEN_FILE_SUCCESS', requestId: ctx.last().requestId });
+        await opened;
+
+        expect(ctx.dialog.dialog.textContent).toContain('Unsaved changes');
+        expect(ctx.dialog.close()).toBe(false);
+        expect(ctx.dialog.state).toBe('ready');
+    });
+
     it('stops at a document load error without opening or saving a blank revision', async () => {
         const ctx = setup();
         const opened = ctx.dialog.open();

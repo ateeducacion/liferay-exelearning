@@ -25,7 +25,9 @@ editorEnabled=B"true"
 ## Saving in the editor
 
 The Save button and Ctrl/Cmd+S use the same version check. A rejected
-write keeps the draft open. Editors advertising `CONFIRM_SAVE` receive
+write keeps the draft open. If you accept the project style while the
+editor is still loading, the dialog keeps the change and asks before
+discarding it. Editors advertising `CONFIRM_SAVE` receive
 the acknowledgement only after the new version is stored. If you edit
 while saving, the dialog keeps its unsaved changes indicator. Publishing
 remains a separate action.

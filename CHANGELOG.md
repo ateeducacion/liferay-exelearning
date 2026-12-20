@@ -19,6 +19,7 @@ eXeLearning editor, as the other eXeLearning plugins do.
 
 ### Fixed
 
+- Ask before discarding changes made while the editor is still opening a project
 - Read stored filenames containing a question mark even when the portal truncates the forwarded path
 - Report the Liferay file size limit when Documents and Media refuses a large package
 

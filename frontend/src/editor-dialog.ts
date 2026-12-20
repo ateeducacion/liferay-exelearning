@@ -125,9 +125,9 @@ export class EditorDialog {
             this.iframe.src = this.options.editorUrl;
             const bytes = await bytesPromise;
             await this.bridge.openFile(bytes, this.resource.fileName);
+            // Accepting the package style can mark the project dirty before OPEN_FILE_SUCCESS.
             this.loaded = true;
-            this.dirty = false;
-            this.setState('ready', '');
+            this.setState('ready', this.dirty ? this.options.t('unsaved-changes') : '');
         } catch (error) {
             this.fail('editor-could-not-be-loaded', error);
         }

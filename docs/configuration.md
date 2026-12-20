@@ -22,6 +22,14 @@ maxUploadSize=L"104857600"
 editorEnabled=B"true"
 ```
 
+## Saving in the editor
+
+The Save button and Ctrl/Cmd+S use the same version check. A rejected
+write keeps the draft open. Editors advertising `CONFIRM_SAVE` receive
+the acknowledgement only after the new version is stored. If you edit
+while saving, the dialog keeps its unsaved changes indicator. Publishing
+remains a separate action.
+
 ## Widget preferences
 
 Set per widget instance in its *Configuration*: resource, height (`600px` or `80vh`), show title,

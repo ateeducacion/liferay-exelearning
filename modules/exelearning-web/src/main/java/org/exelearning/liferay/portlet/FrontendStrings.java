@@ -27,7 +27,8 @@ public class FrontendStrings {
 			"close", "discard-unsaved-changes", "edit-x",
 			"editor-could-not-be-loaded", "exelearning-editor",
 			"loading-editor", "resource-changed-conflict", "save",
-			"saved-as-version-x", "saving", "the-resource-could-not-be-saved"));
+			"saved-as-version-x", "saving", "the-resource-could-not-be-saved",
+			"unsaved-changes"));
 
 	/**
 	 * Returns the dictionary as JSON that is safe to embed in a

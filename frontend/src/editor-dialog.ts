@@ -41,6 +41,7 @@ export class EditorDialog {
     private resource: Resource;
     private stateValue: EditorState = 'loading';
     private dirty = false;
+    private changes = 0;
     private loaded = false;
 
     constructor(options: EditorDialogOptions) {
@@ -79,8 +80,23 @@ export class EditorDialog {
         this.bridge.on(event => {
             if (event === 'dirty') {
                 this.dirty = true;
+                this.changes++;
+                if (this.stateValue === 'ready') this.status.textContent = t('unsaved-changes');
                 this.render();
             }
+        });
+        this.iframe.addEventListener('load', () => {
+            this.iframe.contentDocument?.addEventListener(
+                'keydown',
+                event => {
+                    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        if (!event.repeat) this.saveButton.click();
+                    }
+                },
+                true,
+            );
         });
         this.saveButton.addEventListener('click', () => void this.save());
         this.closeButton.addEventListener('click', () => this.close());
@@ -125,7 +141,9 @@ export class EditorDialog {
         const { t } = this.options;
         this.setState('saving', t('saving'));
         try {
+            const changes = this.changes;
             const file = await this.bridge.saveProject();
+            if (!file.bytes.byteLength) throw new Error('Empty editor package');
             const updated = await this.options.api.saveRevision(
                 this.resource.id,
                 file.bytes,
@@ -133,9 +151,9 @@ export class EditorDialog {
                 this.resource.version,
             );
             this.resource = updated;
-            this.dirty = false;
-            this.setState('ready', t('saved-as-version-x', updated.version));
             this.options.onSaved(updated);
+            this.dirty = !(await this.bridge.confirmSave(file)) || changes !== this.changes;
+            this.setState('ready', this.dirty ? t('unsaved-changes') : t('saved-as-version-x', updated.version));
             return true;
         } catch (error) {
             if (error instanceof ApiError && error.status === 409) {

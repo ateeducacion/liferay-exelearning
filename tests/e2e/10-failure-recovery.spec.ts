@@ -28,8 +28,8 @@ test('E2E-10 failed saves and publications keep the published revision working',
     let detail = await (await admin.get(`/o/exelearning/v1/resources/${resource.id}`)).json();
     expect(detail.version).toBe('1.0');
 
-    // Retrying after the failure succeeds.
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    // The editor shortcut retries through the same save button.
+    await page.frameLocator('iframe.exe-editor-frame').locator('#head-bottom-preview').press('Control+s');
     await expect(dialog.locator('.exe-editor-status')).toHaveText('Saved as version 1.1.', { timeout: 60_000 });
     page.once('dialog', d => d.accept());
     await dialog.getByRole('button', { name: 'Close' }).click();

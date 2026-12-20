@@ -55,7 +55,9 @@ test.describe('deployment', () => {
         expect(editor.status()).toBe(200);
         const html = await editor.text();
         expect(html).toContain('window.__EXE_EMBEDDING_CONFIG__=');
-        expect(html).toContain('"trustedOrigins":["http://localhost');
+        const origin = new URL(editor.url()).origin;
+        expect(html).toContain(`"trustedOrigins":["${origin}"`);
+        expect(html).toContain(`"parentOrigin":"${origin}"`);
         expect(html).toContain("locale={value:'es'}");
         expect(editor.headers()['content-security-policy']).toContain("frame-ancestors 'self'");
         expect(

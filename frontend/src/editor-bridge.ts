@@ -79,6 +79,7 @@ export class EditorBridge {
     private readonly requestTimeoutMs: number;
     private readonly pending = new Map<string, Pending>();
     private readonly listeners = new Set<(event: EditorEvent) => void>();
+    private confirmsSave = false;
     private readonly readyWaiter = waiter<ReadyMessage>();
     private readonly documentWaiter = waiter<DocumentLoadedMessage>();
     private readonly onMessage = (event: MessageEvent) => this.receive(event);
@@ -105,14 +106,15 @@ export class EditorBridge {
 
     /** Opens `.elpx` bytes in the editor, after both readiness stages. */
     async openFile(bytes: ArrayBuffer, filename: string): Promise<void> {
-        await this.ready();
+        const { capabilities } = await this.ready();
+        this.confirmsSave = capabilities.includes('CONFIRM_SAVE');
         await this.documentLoaded();
         await this.request('OPEN_FILE', 'OPEN_FILE_SUCCESS', { bytes, filename }, this.loadTimeoutMs);
     }
 
     /** Asks the editor for the current project as `.elpx` bytes. */
     save(): Promise<SaveFileMessage> {
-        return this.request('REQUEST_SAVE', 'SAVE_FILE');
+        return this.request('REQUEST_SAVE', 'SAVE_FILE', this.confirmsSave ? { confirmSave: true } : undefined);
     }
 
     /**
@@ -121,15 +123,21 @@ export class EditorBridge {
      * editor rejects it: eXeLearning v4.0.5 and older static builds answer
      * REQUEST_SAVE with "Export not available".
      */
-    async saveProject(): Promise<{ bytes: ArrayBuffer; filename: string }> {
+    async saveProject(): Promise<SaveFileMessage | ExportFileMessage> {
         try {
             return await this.save();
         } catch (error) {
-            if (!(error instanceof EditorRequestError) || this.disposed) {
+            if (this.confirmsSave || !(error instanceof EditorRequestError) || this.disposed) {
                 throw error;
             }
             return this.exportAs('elpx');
         }
+    }
+
+    async confirmSave(file: SaveFileMessage | ExportFileMessage): Promise<boolean> {
+        if (!this.confirmsSave || file.type !== 'SAVE_FILE') return true;
+        const state = await this.request('CONFIRM_SAVE', 'STATE', undefined, this.requestTimeoutMs, file.requestId);
+        return state.hasProject && !state.isDirty;
     }
 
     exportAs(format: string, filename?: string): Promise<ExportFileMessage> {
@@ -172,6 +180,7 @@ export class EditorBridge {
         expect: K,
         data?: Record<string, unknown>,
         timeoutMs = this.requestTimeoutMs,
+        replyTo?: string,
     ): Promise<Extract<EditorMessage, { type: K }>> {
         if (this.disposed) {
             return Promise.reject(new EditorRequestError('Editor closed'));
@@ -181,7 +190,7 @@ export class EditorBridge {
             return Promise.reject(new EditorRequestError('Editor frame is not available'));
         }
         sequence += 1;
-        const requestId = `exe-${sequence}-${Date.now().toString(36)}`;
+        const requestId = replyTo ?? `exe-${sequence}-${Date.now().toString(36)}`;
         return new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
                 this.pending.delete(requestId);

@@ -55,6 +55,10 @@ describe('parseEditorMessage', () => {
         expect(parseEditorMessage({ type: 'EXELEARNING_EVENT', event: 'OTHER' })).toBeNull();
     });
 
+    it('rejects a state without an explicit dirty flag', () => {
+        expect(parseEditorMessage({ type: 'STATE', requestId: 'save', hasProject: true })).toBeNull();
+    });
+
     it('requires a request id on responses', () => {
         expect(parseEditorMessage({ type: 'OPEN_FILE_SUCCESS' })).toBeNull();
         expect(parseEditorMessage({ type: 'OPEN_FILE_SUCCESS', requestId: 'r' })).toEqual({

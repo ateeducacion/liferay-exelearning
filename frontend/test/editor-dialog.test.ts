@@ -10,6 +10,7 @@ const t = createTranslator(
         'resource-changed-conflict': 'Conflict',
         'the-resource-could-not-be-saved': 'Not saved',
         'editor-could-not-be-loaded': 'Not loaded',
+        'unsaved-changes': 'Unsaved changes',
         'discard-unsaved-changes': 'Discard?',
     }),
 );
@@ -54,10 +55,10 @@ function setup(
     return { dialog, fetch, last, onClosed, onSaved, posted, send };
 }
 
-async function load(ctx: ReturnType<typeof setup>) {
+async function load(ctx: ReturnType<typeof setup>, capabilities: string[] = []) {
     const opened = ctx.dialog.open();
     await flush();
-    ctx.send({ type: 'EXELEARNING_READY', version: 'v4.0.5', capabilities: [] });
+    ctx.send({ type: 'EXELEARNING_READY', version: 'v4.0.5', capabilities });
     ctx.send({ type: 'DOCUMENT_LOADED', projectId: null, isDirty: false, pageCount: 1, projectImported: false });
     await flush();
     ctx.send({ type: 'OPEN_FILE_SUCCESS', requestId: ctx.last().requestId, projectId: 'p' });
@@ -168,9 +169,46 @@ describe('EditorDialog', () => {
         expect(ctx.dialog.dialog.textContent).toContain('Saved as version 1.1.');
     });
 
+    it('acknowledges storage and protects edits made during a write', async () => {
+        const ctx = setup([{ method: 'PUT', path: /package/, body: resourceJson({ version: '1.1' }) }]);
+        await load(ctx, ['CONFIRM_SAVE']);
+        ctx.send({ type: 'EXELEARNING_EVENT', event: 'PROJECT_DIRTY' });
+        const saving = ctx.dialog.save();
+        const { requestId, data } = ctx.last();
+        expect(data).toEqual({ confirmSave: true });
+        ctx.send({ type: 'SAVE_FILE', requestId, bytes: new Uint8Array([1]) });
+        await flush();
+        expect(ctx.last()).toEqual({ type: 'CONFIRM_SAVE', requestId });
+        ctx.send({ type: 'STATE', requestId: 'stale', isDirty: false });
+        ctx.send({ type: 'STATE', requestId, isDirty: true, hasProject: true });
+        expect(await saving).toBe(true);
+        expect(ctx.dialog.isDirty).toBe(true);
+        expect(ctx.dialog.dialog.textContent).toContain('Unsaved changes');
+        expect(ctx.onSaved).toHaveBeenCalledWith(expect.objectContaining({ version: '1.1' }));
+    });
+
+    it('preserves a dirty event received during a legacy save', async () => {
+        const ctx = setup([{ method: 'PUT', path: /package/, body: resourceJson({ version: '1.1' }) }]);
+        await load(ctx);
+        const saving = ctx.dialog.save();
+        ctx.send({ type: 'SAVE_FILE', requestId: ctx.last().requestId, bytes: new Uint8Array([1]) });
+        ctx.send({ type: 'EXELEARNING_EVENT', event: 'PROJECT_DIRTY' });
+        expect(await saving).toBe(true);
+        expect(ctx.dialog.isDirty).toBe(true);
+    });
+
+    it('rejects empty bytes before opening a new revision', async () => {
+        const ctx = setup();
+        await load(ctx);
+        const saving = ctx.dialog.save();
+        ctx.send({ type: 'SAVE_FILE', requestId: ctx.last().requestId, bytes: new ArrayBuffer(0) });
+        expect(await saving).toBe(false);
+        expect(ctx.fetch.requests.some(r => r.method === 'PUT')).toBe(false);
+    });
+
     it('keeps the changes dirty and explains a concurrent edit conflict', async () => {
         const ctx = setup([{ method: 'PUT', path: /package/, status: 409, body: { code: 'x', message: 'Changed' } }]);
-        await load(ctx);
+        await load(ctx, ['CONFIRM_SAVE']);
         ctx.send({ type: 'EXELEARNING_EVENT', event: 'PROJECT_DIRTY' });
         const saving = ctx.dialog.save();
         await flush();
@@ -178,6 +216,7 @@ describe('EditorDialog', () => {
         expect(await saving).toBe(false);
         expect(ctx.dialog.state).toBe('error');
         expect(ctx.dialog.isDirty).toBe(true);
+        expect(ctx.last().type).toBe('REQUEST_SAVE');
         expect(ctx.dialog.dialog.textContent).toContain('Conflict');
         expect(ctx.onSaved).not.toHaveBeenCalled();
     });
@@ -242,6 +281,21 @@ describe('EditorDialog', () => {
         window.confirm = confirm;
         expect(ctx.dialog.close()).toBe(false);
         expect(confirm).toHaveBeenCalledWith('Discard?');
+    });
+
+    it('routes the editor shortcut through the save button only once and only after import', async () => {
+        const ctx = setup();
+        const doc = document.implementation.createHTMLDocument();
+        Object.defineProperty(ctx.dialog.iframe, 'contentDocument', { configurable: true, value: doc });
+        ctx.dialog.iframe.dispatchEvent(new Event('load'));
+        const press = () =>
+            doc.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true }));
+        expect(press()).toBe(false);
+        expect(ctx.posted).toHaveLength(0);
+        await load(ctx);
+        press();
+        press();
+        expect(ctx.posted.filter(message => message.type === 'REQUEST_SAVE')).toHaveLength(1);
     });
 
     it('saves when the save button is clicked', async () => {

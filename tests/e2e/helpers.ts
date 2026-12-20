@@ -51,6 +51,8 @@ export async function openResource(page: Page, title: string) {
     const search = page.locator('.management-bar input[type="search"]').first();
     await search.fill(title);
     await search.press('Enter');
+    // The same link can still be present in the unfiltered list while the search loads.
+    await expect(page.getByRole('heading', { name: 'Search Results', exact: true })).toBeVisible();
     await page.getByRole('link', { name: title, exact: true }).first().click();
     await expect(page.locator('.sheet-title')).toHaveText(title);
 }

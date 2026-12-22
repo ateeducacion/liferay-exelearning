@@ -34,7 +34,7 @@ verify_preview() {
 		fail "Expected editor commit $REF, got $2"
 	fi
 	[ -s "$1/static/app/preview.html" ] || fail "An editor with isolated previews is required (missing app/preview.html)"
-	node "$media/verify.mjs" "$media" --build-hash 67e86e6c0050b6ea3dd7d3447c49cee57fcb269813439808f2e3427c2145eb3f
+	node "$media/verify.mjs" "$media" --build-hash 1c1452ddea048be2e12fac993c14727cc022de6f7f8904dab69c78494067d519
 }
 
 case "$REF" in

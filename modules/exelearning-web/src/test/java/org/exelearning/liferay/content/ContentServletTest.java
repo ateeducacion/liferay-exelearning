@@ -130,6 +130,36 @@ public class ContentServletTest {
 	}
 
 	@Test
+	public void testPackageButtonDownloadsTheOriginalPackage()
+		throws Exception {
+
+		Path script = _publication.resolve(
+			"libs/exe_elpx_download/exe_elpx_download.js");
+
+		Files.createDirectories(script.getParent());
+		Files.writeString(script, "rebuild();");
+
+		String token = _token();
+
+		ServletMocks.Recorder recorder = _get(
+			"/" + token + "/libs/exe_elpx_download/exe_elpx_download.js");
+
+		String body = recorder.bodyText();
+
+		Assert.assertEquals(200, recorder.status);
+		Assert.assertEquals(
+			"text/javascript; charset=utf-8", recorder.contentType);
+
+		Assert.assertFalse(body.contains("rebuild"));
+		Assert.assertTrue(body.contains("window.downloadElpx"));
+		Assert.assertTrue(
+			body.contains("'/o/exelearning-content/" + token + "'"));
+		Assert.assertEquals(
+			body.getBytes(StandardCharsets.UTF_8).length,
+			recorder.contentLength);
+	}
+
+	@Test
 	public void testReadsStoredNamesTruncatedByPortalDispatch()
 		throws Exception {
 
@@ -199,6 +229,27 @@ public class ContentServletTest {
 	}
 
 	@Test
+	public void testServesEmbeddedHtmlWithOpaqueParent() throws Exception {
+		Path nested = _publication.resolve("content/resources/demo/index.html");
+
+		Files.createDirectories(nested.getParent());
+		Files.writeString(nested, "<html>Nested</html>");
+
+		ServletMocks.Recorder recorder = _get(
+			"/" + _token() + "/content/resources/demo/index.html");
+
+		Assert.assertEquals(200, recorder.status);
+
+		String policy = recorder.headers.get("Content-Security-Policy");
+
+		Assert.assertTrue(
+			policy.startsWith("sandbox " + ContentServlet.SANDBOX));
+		Assert.assertFalse(policy.contains("frame-ancestors"));
+
+		Assert.assertEquals("", recorder.headers.get("X-Frame-Options"));
+	}
+
+	@Test
 	public void testServesSandboxedContent() throws Exception {
 		String token = _token();
 
@@ -224,6 +275,7 @@ public class ContentServletTest {
 			contentSecurityPolicy.endsWith(
 				"connect-src https://portal.example/o/exelearning-content/" +
 					token + "/"));
+
 		Assert.assertTrue(
 			contentSecurityPolicy.contains("frame-ancestors 'self'"));
 
@@ -293,6 +345,7 @@ public class ContentServletTest {
 		Assert.assertEquals(
 			"sandbox; default-src 'none'; frame-ancestors 'self'",
 			recorder.headers.get("Content-Security-Policy"));
+		Assert.assertNull(recorder.headers.get("X-Frame-Options"));
 	}
 
 	@Rule

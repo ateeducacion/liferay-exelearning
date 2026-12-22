@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
@@ -153,6 +154,7 @@ public class ElpxArchive {
 			Enumeration<? extends ZipEntry> enumeration = zipFile.entries();
 			Map<String, ZipEntry> entries = new HashMap<>();
 			Set<String> keys = new HashSet<>();
+			Set<String> nonportableNames = new TreeSet<>();
 
 			long declaredSize = 0;
 
@@ -167,13 +169,16 @@ public class ElpxArchive {
 
 				String name = _check(zipEntry);
 
-				if (newUpload &&
-					_nonportablePattern.matcher(
+				if (_nonportablePattern.matcher(
 						name
 					).find()) {
 
-					throw new ElpxException(
-						"the-package-contains-an-invalid-path-x", name);
+					if (newUpload) {
+						throw new ElpxException(
+							"the-package-contains-an-invalid-path-x", name);
+					}
+
+					nonportableNames.add(name);
 				}
 
 				String key = name;
@@ -224,7 +229,7 @@ public class ElpxArchive {
 
 			return new ElpxPackage(
 				properties, entries.containsKey(INDEX_HTML), keys.size(),
-				declaredSize);
+				declaredSize, nonportableNames);
 		}
 		catch (ZipException zipException) {
 			throw new ElpxException(

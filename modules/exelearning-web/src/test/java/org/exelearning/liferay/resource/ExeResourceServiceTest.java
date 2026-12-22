@@ -1088,6 +1088,64 @@ public class ExeResourceServiceTest {
 	}
 
 	@Test
+	public void testUpdatePackageKeepsStoredNonportableNames()
+		throws Exception {
+
+		Path stored = TestZips.write(
+			_root.resolve("stored.elpx"),
+			TestZips.package_("media/what?.txt", "ok"));
+
+		FileVersion fileVersion = LiferayMocks.fileVersion("1.0", stored);
+
+		FileEntry fileEntry = LiferayMocks.fileEntry(
+			_FILE_ENTRY_ID, LiferayMocks.expandoBridge(new HashMap<>()),
+			fileVersion);
+
+		_register(fileEntry);
+
+		FileEntry updatedFileEntry = LiferayMocks.fileEntry(
+			_FILE_ENTRY_ID, fileEntry.getExpandoBridge(), fileVersion,
+			LiferayMocks.fileVersion("1.1", stored));
+
+		Mockito.when(
+			_dlAppService.updateFileEntry(
+				ArgumentMatchers.anyLong(), ArgumentMatchers.anyString(),
+				ArgumentMatchers.anyString(), ArgumentMatchers.anyString(),
+				ArgumentMatchers.isNull(), ArgumentMatchers.anyString(),
+				ArgumentMatchers.anyString(),
+				ArgumentMatchers.any(DLVersionNumberIncrease.class),
+				ArgumentMatchers.any(File.class), ArgumentMatchers.any(),
+				ArgumentMatchers.any(), ArgumentMatchers.any(),
+				ArgumentMatchers.any(ServiceContext.class))
+		).thenReturn(
+			updatedFileEntry
+		);
+
+		ExeResource exeResource = _exeResourceService.updatePackage(
+			_FILE_ENTRY_ID, "1.0", "demo.elpx", _stream(stored));
+
+		Assert.assertEquals("1.1", exeResource.getVersion());
+
+		Path introduced = TestZips.write(
+			_root.resolve("introduced.elpx"),
+			TestZips.package_("media/what?.txt", "ok", "media/new?.txt", "ok"));
+
+		try {
+			_exeResourceService.updatePackage(
+				_FILE_ENTRY_ID, "1.0", "demo.elpx", _stream(introduced));
+
+			Assert.fail();
+		}
+		catch (ElpxException elpxException) {
+			Assert.assertEquals(
+				"the-package-contains-an-invalid-path-x",
+				elpxException.getKey());
+			Assert.assertEquals(
+				"media/new?.txt", elpxException.getArguments()[0]);
+		}
+	}
+
+	@Test
 	public void testUpdatePackageRejectsConcurrentSaves() throws Exception {
 		_storedFileEntry("1.0");
 

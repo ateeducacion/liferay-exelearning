@@ -15,10 +15,12 @@ eXeLearning editor, as the other eXeLearning plugins do.
 
 - Run author and theme scripts in isolated documents with separate activity storage
 - Require an editor with isolated previews for editing, including previews opened in another tab
-- Reject reserved filename characters such as `?` on new uploads and saves while retaining access to stored revisions
+- Reject reserved filename characters such as `?` on new uploads, and on saves unless the current revision already has them
 
 ### Fixed
 
+- Download the original project from the package's own download button instead of a copy that cannot be edited
+- Show HTML pages embedded inside a package page
 - Ask before discarding changes made while the editor is still opening a project
 - Read stored filenames containing a question mark even when the portal truncates the forwarded path
 - Report the Liferay file size limit when Documents and Media refuses a large package

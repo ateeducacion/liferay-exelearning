@@ -32,7 +32,8 @@ package on the first problem:
 
 - entry names that are absolute, contain `..`, backslashes, drive letters or URL schemes, control
   characters or excessive length;
-- reserved characters (`<`, `>`, `:`, `"`, `|`, `?`, `*`) on new uploads and saves. Existing revisions
+- reserved characters (`<`, `>`, `:`, `"`, `|`, `?`, `*`) on new uploads. A save accepts them only in
+  names that the current revision already has, and names the others in the error. Existing revisions
   retain the previous filename rules when read or rebuilt on a compatible filesystem. A legacy
   encoded question mark is recovered only from the same signed path before normal validation;
 - duplicates, including case-insensitive ones;
@@ -56,7 +57,12 @@ the staging directory. A process killed during extraction can leave an incomplet
 - `connect-src` covers only the signed revision directory. The servlet uses `nosniff`,
   `no-referrer` and `private, no-store, no-transform`. The response policy disallows plugins,
   base URL changes and form submissions. Non-HTML assets have their own scriptless sandbox.
-  The viewer blocks direct access to `content.xml`.
+  The viewer blocks direct access to `content.xml`. The package's own download button gets a short
+  script that opens the token URL of the original archive, so it never rebuilds an incomplete copy.
+- Only HTML resources under `content/resources/` can be framed by an opaque parent. The servlet
+  clears the portal's default `X-Frame-Options` value for those responses. The signed
+  URL and response sandbox still apply. Anyone holding that URL can embed the resource.
+  Course pages and other files keep `frame-ancestors 'self'`.
 - Isolation does not prevent outbound communication. Scripts can disclose data using permitted
   network resources, including HTTPS images and media. Avoid entering sensitive information.
   Supported external frames use a play button. The trusted host creates the provider player on

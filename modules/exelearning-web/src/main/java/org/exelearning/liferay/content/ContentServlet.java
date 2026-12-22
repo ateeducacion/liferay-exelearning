@@ -73,7 +73,7 @@ public class ContentServlet extends HttpServlet {
 			"https://www.youtube.com https://s.ytimg.com " +
 				"https://cdn.jsdelivr.net https://player.vimeo.com",
 		"worker-src 'self' blob:", "frame-src 'self'", "object-src 'none'",
-		"base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'");
+		"base-uri 'none'", "form-action 'none'");
 
 	@Override
 	protected void doGet(
@@ -169,18 +169,42 @@ public class ContentServlet extends HttpServlet {
 				"text/html"
 			);
 
+			boolean nested = false;
+
+			if (html && relativePath.startsWith("content/resources/")) {
+				nested = true;
+			}
+
 			httpServletResponse.setHeader("Access-Control-Allow-Origin", "*");
 			httpServletResponse.setHeader(
 				"Cache-Control", "private, no-store, no-transform");
 			httpServletResponse.setHeader(
 				"Content-Security-Policy",
-				html ? _documentPolicy(httpServletRequest, revision) :
+				html ? _documentPolicy(httpServletRequest, revision, nested) :
 					"sandbox; default-src 'none'; frame-ancestors 'self'");
 			httpServletResponse.setHeader(
 				"Cross-Origin-Resource-Policy", "cross-origin");
 			httpServletResponse.setHeader(
 				"Permissions-Policy",
 				"camera=(), microphone=(), geolocation=(), payment=()");
+
+			if (nested) {
+
+				// Tomcat ignores a null value and would keep the portal's
+				// SAMEORIGIN, which cannot match an opaque parent.
+
+				httpServletResponse.setHeader("X-Frame-Options", "");
+			}
+
+			if (relativePath.equals(_DOWNLOAD_SCRIPT)) {
+				byte[] script = _getDownloadScript(revision);
+
+				FileResponses.send(
+					httpServletRequest, httpServletResponse, name,
+					script.length, new ByteArrayInputStream(script));
+
+				return;
+			}
 
 			try (InputStream inputStream = Files.newInputStream(file)) {
 				long length = Files.size(file);
@@ -217,12 +241,28 @@ public class ContentServlet extends HttpServlet {
 	// Limit it to this signed revision, including the trailing slash.
 
 	private String _documentPolicy(
-		HttpServletRequest httpServletRequest, String revision) {
+		HttpServletRequest httpServletRequest, String revision,
+		boolean nested) {
 
 		URI portal = URI.create(_portal.getPortalURL(httpServletRequest));
 
-		return CONTENT_SECURITY_POLICY + "; connect-src " +
-			portal.resolve(revision);
+		return CONTENT_SECURITY_POLICY +
+			(nested ? "" : "; frame-ancestors 'self'") + "; connect-src " +
+				portal.resolve(revision);
+	}
+
+	/**
+	 * Replaces eXeLearning's script, which rebuilds the package from the
+	 * published files. Without <code>content.xml</code> the result could not be
+	 * edited again, so the button downloads the original package instead.
+	 */
+	private byte[] _getDownloadScript(String revision) {
+		String url = revision.substring(0, revision.length() - 1);
+
+		String script =
+			"window.downloadElpx = () => location.assign('" + url + "');";
+
+		return script.getBytes(StandardCharsets.UTF_8);
 	}
 
 	/**
@@ -272,6 +312,9 @@ public class ContentServlet extends HttpServlet {
 
 		return page.getBytes(StandardCharsets.ISO_8859_1);
 	}
+
+	private static final String _DOWNLOAD_SCRIPT =
+		"libs/exe_elpx_download/exe_elpx_download.js";
 
 	private static final Pattern _headPattern = Pattern.compile(
 		"^(?:\\u00EF\\u00BB\\u00BF)?\\s*(?:<!doctype\\b[^>]*>\\s*)?" +

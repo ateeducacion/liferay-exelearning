@@ -572,6 +572,44 @@ public class ExeResourceService {
 		}
 	}
 
+	/**
+	 * Rejects names that are not portable unless the current revision already
+	 * has them, so resources stored before that rule can still be saved.
+	 */
+	private void _checkNewNames(ElpxPackage elpxPackage, FileEntry fileEntry)
+		throws IOException, PortalException {
+
+		Set<String> names = elpxPackage.getNonportableNames();
+
+		if (names.isEmpty()) {
+			return;
+		}
+
+		FileVersion fileVersion = fileEntry.getFileVersion(
+			fileEntry.getVersion());
+
+		try (InputStream inputStream = fileVersion.getContentStream(false)) {
+			Path storedFile = _copy(inputStream);
+
+			try {
+				ElpxPackage storedPackage = ElpxArchive.inspect(
+					storedFile, _exeLearningConfiguration, false);
+
+				Set<String> storedNames = storedPackage.getNonportableNames();
+
+				for (String name : names) {
+					if (!storedNames.contains(name)) {
+						throw new ElpxException(
+							"the-package-contains-an-invalid-path-x", name);
+					}
+				}
+			}
+			finally {
+				Files.deleteIfExists(storedFile);
+			}
+		}
+	}
+
 	private Path _copy(InputStream inputStream)
 		throws IOException, PortalException {
 
@@ -873,7 +911,9 @@ public class ExeResourceService {
 
 		try {
 			ElpxPackage elpxPackage = ElpxArchive.inspect(
-				file, _exeLearningConfiguration);
+				file, _exeLearningConfiguration, false);
+
+			_checkNewNames(elpxPackage, fileEntry);
 
 			Path staging = _stage(file, elpxPackage);
 

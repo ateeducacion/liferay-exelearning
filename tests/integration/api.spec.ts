@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { type APIRequestContext, expect, test } from '@playwright/test';
 import {
     ADMIN,
@@ -14,6 +15,7 @@ import {
     uploadOk,
     user,
 } from '../support/liferay';
+import { CONTENT_XML, zip } from '../support/zip';
 
 /**
  * Black-box integration tests against the deployed bundles: real Liferay
@@ -167,6 +169,39 @@ test.describe('malformed and adversarial packages', () => {
 });
 
 test.describe('publication and protected delivery', () => {
+    test('embedded HTML loads in the opaque course and keeps its own sandbox', async ({ page }) => {
+        const archive = zip([
+            { name: 'content.xml', data: CONTENT_XML },
+            {
+                name: 'index.html',
+                data:
+                    '<script src="libs/exe_elpx_download/exe_elpx_download.js"></script>' +
+                    '<button onclick="downloadElpx()">Download</button><iframe src="content/resources/demo/index.html"></iframe>',
+            },
+            { name: 'libs/exe_elpx_download/exe_elpx_download.js', data: 'function downloadElpx() {}' },
+            { name: 'content/resources/demo/index.html', data: '<p>Embedded activity</p>' },
+        ]);
+        const resource = await track(await uploadOk(admin, groupId, archive, uniqueName('embedded')));
+        const preview = await admin.post(`/o/exelearning/v1/resources/${resource.id}/preview`);
+        const { url } = await preview.json();
+        const response = await page.request.get(url.replace('index.html', 'content/resources/demo/index.html'));
+        expect(response.status()).toBe(200);
+        const headers = response.headers();
+        expect(headers['content-security-policy']).toMatch(/^sandbox allow-scripts allow-forms allow-downloads;/);
+        expect(headers['content-security-policy']).not.toContain('frame-ancestors');
+        expect(headers['x-frame-options']).toBeFalsy();
+        await page.goto(url);
+        const activity = page.frameLocator('iframe').locator('p');
+        await expect(activity).toHaveText('Embedded activity');
+        expect(await activity.evaluate(() => window.origin)).toBe('null');
+
+        const download = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Download' }).click();
+        const original = await download;
+        expect(await readFile(await original.path())).toEqual(archive);
+        await expect(activity).toBeVisible();
+    });
+
     test('published content is served in a sandbox through signed URLs only', async () => {
         const resource = await track(
             await uploadOk(admin, groupId, fixture('valid/really-simple.elpx'), uniqueName('delivery')),
@@ -186,6 +221,7 @@ test.describe('publication and protected delivery', () => {
         expect(headers['content-security-policy']).not.toContain('allow-same-origin');
         expect(headers['x-content-type-options']).toBe('nosniff');
         expect(headers['content-type']).toBe('text/html;charset=utf-8');
+        expect(headers['content-security-policy']).toContain("frame-ancestors 'self'");
         expect(await page.text()).toContain('Really Simple Test Project');
 
         const base = url.replace(/index\.html$/, '');

@@ -105,6 +105,13 @@ public class ContentServletTest {
 	}
 
 	@Test
+	public void testCourseFramesDelegateFullScreenToOpaqueDocuments() {
+		Assert.assertEquals(
+			"fullscreen *; autoplay; encrypted-media; picture-in-picture",
+			ContentServlet.ALLOW);
+	}
+
+	@Test
 	public void testDownloadsThePackageOfTheTokenRevision() throws Exception {
 		FileVersion fileVersion = LiferayMocks.fileVersion("1.0", _package);
 

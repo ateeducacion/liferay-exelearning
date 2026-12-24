@@ -24,6 +24,7 @@ eXeLearning editor, as the other eXeLearning plugins do.
 - Ask before discarding changes made while the editor is still opening a project
 - Read stored filenames containing a question mark even when the portal truncates the forwarded path
 - Report the Liferay file size limit when Documents and Media refuses a large package
+- Let an activity's own full-screen button work in Firefox and Safari, in the widget and the resource preview
 
 ## [4.0.5] - 2026-10-20
 

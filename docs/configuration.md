@@ -35,8 +35,10 @@ remains a separate action.
 ## Widget preferences
 
 Set per widget instance in its *Configuration*: resource, height (`600px` or `80vh`), show title,
-allow full screen, show download button, and *Teacher mode toggle for editors* (adds eXeLearning's
-`?exe-teacher=1` for users who can edit the resource; presentation only, not access control).
+allow full screen (shows or hides the widget's own button; an activity inside the course can still
+go full screen with its own control), show download button, and *Teacher mode toggle for editors*
+(adds eXeLearning's `?exe-teacher=1` for users who can edit the resource; presentation only, not
+access control).
 
 ## Development stack (`.env`)
 

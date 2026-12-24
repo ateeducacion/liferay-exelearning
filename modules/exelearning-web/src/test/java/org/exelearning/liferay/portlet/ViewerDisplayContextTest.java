@@ -92,6 +92,8 @@ public class ViewerDisplayContextTest {
 		Assert.assertFalse(viewerDisplayContext.isShowDownload());
 		Assert.assertFalse(viewerDisplayContext.isTeacherMode());
 		Assert.assertEquals(
+			ContentServlet.ALLOW, viewerDisplayContext.getAllow());
+		Assert.assertEquals(
 			ContentServlet.SANDBOX, viewerDisplayContext.getSandbox());
 
 		Mockito.verifyNoInteractions(_exeResourceService);

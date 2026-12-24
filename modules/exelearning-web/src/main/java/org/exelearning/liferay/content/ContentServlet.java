@@ -57,6 +57,15 @@ import org.osgi.service.component.annotations.Reference;
 public class ContentServlet extends HttpServlet {
 
 	/**
+	 * Features the package frames delegate to the course. An opaque document
+	 * matches no named origin, so only <code>fullscreen *</code> lets an
+	 * activity's own full-screen button work in Firefox and WebKit. The other
+	 * features stay limited to the frame's source.
+	 */
+	public static final String ALLOW =
+		"fullscreen *; autoplay; encrypted-media; picture-in-picture";
+
+	/**
 	 * Sandbox tokens shared by the iframe attribute and the response CSP. They
 	 * match eXeLearning's public viewer policy and deliberately omit
 	 * <code>allow-same-origin</code>.

@@ -54,6 +54,9 @@ the staging directory. A process killed during extraction can leave an incomplet
   HTML responses repeat the sandbox in CSP, including when opened directly. Author and theme
   scripts run automatically with an opaque origin. They cannot read the portal DOM, cookies or
   storage. The shared player provides local activity storage in memory for the current document.
+- Both frames delegate full screen to any origin (`allow="fullscreen *"`). An opaque document
+  matches no named origin, so Firefox and Safari refuse an activity's own full-screen button
+  otherwise. Autoplay, encrypted media and picture-in-picture stay limited to the frame's source.
 - `connect-src` covers only the signed revision directory. The servlet uses `nosniff`,
   `no-referrer` and `private, no-store, no-transform`. The response policy disallows plugins,
   base URL changes and form submissions. Non-HTML assets have their own scriptless sandbox.

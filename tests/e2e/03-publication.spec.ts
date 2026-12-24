@@ -76,6 +76,8 @@ test('the manager and guest widget play external video in its original slot on r
         }
         const course = page.frameLocator(selector);
         await expect(course.locator('#status')).toHaveText('null');
+        // The opaque course matches no origin, so its own full-screen buttons need the wildcard.
+        await expect(page.locator(selector)).toHaveAttribute('allow', /^fullscreen \*;/);
         const slot = course.locator('[data-exe-embed-facade]');
         await expect(slot).toBeVisible();
         const player = page.locator('iframe[src*="youtube-nocookie.com/embed/aqz-KE-bpKQ"]');

@@ -37,13 +37,15 @@ package on the first problem:
   retain the previous filename rules when read or rebuilt on a compatible filesystem. A legacy
   encoded question mark is recovered only from the same signed path before normal validation;
 - duplicates, including case-insensitive ones;
+- entry names with more than 20 folders;
 - server configuration or server-executable files (`.htaccess`, `web.config`, `.php*`, `.jsp*`,
   `.asp*`, `.cgi`, `.pl`, `.py`, ...), following the WordPress and Omeka S integrations;
 - more files, more decompressed bytes or a higher compression ratio than configured; extraction
   counts the bytes actually inflated, so forged size headers cannot bypass the limits;
 - missing `content.xml`, legacy `contentv3.xml` projects and non-ZIP files.
 
-`content.xml` is read with a streaming StAX parser with DTDs and external entities disabled.
+`content.xml` is read with a streaming StAX parser with DTDs and external entities disabled. Only
+its first 8 MiB are read, up to the page tree, with at most 5,000 names.
 Extraction writes regular files only (never symlinks) into a private staging directory outside the
 web application, verifies the result and moves it into place atomically. Handled failures discard
 the staging directory. A process killed during extraction can leave an incomplete staging directory.

@@ -5,6 +5,8 @@
 
 package org.exelearning.liferay.elpx;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 
 import java.util.LinkedHashMap;
@@ -20,11 +22,16 @@ import javax.xml.stream.XMLStreamReader;
  * Reads the project properties of <code>content.xml</code>
  * (<code>odeProperties</code>, <code>odeResources</code> and
  * <code>userPreferences</code> key/value pairs) with a streaming parser that
- * never loads DTDs or resolves entities, and stops before the page tree.
+ * never loads DTDs or resolves entities, and stops before the page tree. The
+ * properties come first, so only the start of a long document is read.
  *
  * @author eXeLearning contributors
  */
 public class ElpxMetadataParser {
+
+	public static final int MAX_LENGTH = 8 * 1024 * 1024;
+
+	public static final int MAX_NAMES = 5000;
 
 	public static final int MAX_PROPERTIES = 500;
 
@@ -39,14 +46,33 @@ public class ElpxMetadataParser {
 
 			// The caller owns and closes the input stream
 
+			InputStream startInputStream = new ByteArrayInputStream(
+				inputStream.readNBytes(MAX_LENGTH));
+
 			XMLStreamReader xmlStreamReader =
-				_xmlInputFactory.createXMLStreamReader(inputStream);
+				_xmlInputFactory.createXMLStreamReader(startInputStream);
 
 			String key = null;
+			int names = 0;
 			StringBuilder text = null;
 
 			while (xmlStreamReader.hasNext()) {
 				int event = xmlStreamReader.next();
+
+				if (event == XMLStreamConstants.START_ELEMENT) {
+					names +=
+						xmlStreamReader.getAttributeCount() +
+							xmlStreamReader.getNamespaceCount();
+				}
+
+				// The parser keeps the names and compares them with each other
+
+				if ((event != XMLStreamConstants.CHARACTERS) &&
+					(++names > MAX_NAMES)) {
+
+					throw new ElpxException(
+						"the-package-metadata-could-not-be-read");
+				}
 
 				if (event == XMLStreamConstants.START_ELEMENT) {
 					String name = xmlStreamReader.getLocalName();
@@ -92,9 +118,9 @@ public class ElpxMetadataParser {
 				}
 			}
 		}
-		catch (XMLStreamException xmlStreamException) {
+		catch (IOException | XMLStreamException exception) {
 			throw new ElpxException(
-				"the-package-metadata-could-not-be-read", xmlStreamException);
+				"the-package-metadata-could-not-be-read", exception);
 		}
 
 		return properties;

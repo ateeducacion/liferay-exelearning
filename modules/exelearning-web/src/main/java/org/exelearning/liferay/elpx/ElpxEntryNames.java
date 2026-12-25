@@ -15,11 +15,13 @@ import java.util.regex.Pattern;
  * Validation rules for ZIP entry names and relative content paths. The rules
  * mirror the WordPress and Omeka S integrations (no absolute, Windows, URL or
  * parent paths; no server configuration or server-executable files) and add
- * control-character and length checks.
+ * control-character, length and folder depth checks.
  *
  * @author eXeLearning contributors
  */
 public class ElpxEntryNames {
+
+	public static final int MAX_FOLDERS = 20;
 
 	public static final int MAX_NAME_LENGTH = 1024;
 
@@ -95,6 +97,10 @@ public class ElpxEntryNames {
 
 		boolean directory = name.endsWith("/");
 
+		// Each folder is created on disk but does not count as an entry
+
+		int folders = directory ? 1 : 0;
+
 		StringBuilder sb = new StringBuilder();
 
 		for (String segment : name.split("/")) {
@@ -113,13 +119,14 @@ public class ElpxEntryNames {
 			}
 
 			if (sb.length() > 0) {
+				folders++;
 				sb.append('/');
 			}
 
 			sb.append(segment);
 		}
 
-		if (sb.length() == 0) {
+		if ((folders > MAX_FOLDERS) || (sb.length() == 0)) {
 			throw new ElpxException(
 				"the-package-contains-an-invalid-path-x", name);
 		}

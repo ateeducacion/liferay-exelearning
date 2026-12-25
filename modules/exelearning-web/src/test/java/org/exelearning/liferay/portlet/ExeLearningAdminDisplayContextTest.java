@@ -21,6 +21,7 @@ import java.util.Map;
 
 import javax.portlet.PortletURL;
 
+import org.exelearning.liferay.elpx.ElpxException;
 import org.exelearning.liferay.publication.PublicationStore;
 import org.exelearning.liferay.resource.ExeResource;
 import org.exelearning.liferay.resource.ExeResourceService;
@@ -100,6 +101,17 @@ public class ExeLearningAdminDisplayContextTest {
 		Assert.assertNull(
 			exeLearningAdminDisplayContext.getPreviewURL(
 				_resource("1.1", "", false), "1.1", 7));
+
+		// The page of a stored package over the current limits has no preview
+
+		Mockito.when(
+			_exeResourceService.preview(3000L, "1.1", 7)
+		).thenThrow(
+			new ElpxException("the-package-contains-an-invalid-path-x")
+		);
+
+		Assert.assertNull(
+			exeLearningAdminDisplayContext.getPreviewURL(editable, "1.1", 7));
 	}
 
 	@Test
@@ -304,6 +316,19 @@ public class ExeLearningAdminDisplayContextTest {
 					Collections.emptyMap(), true, true, true,
 					Collections.emptyList()),
 				9));
+
+		// A stored package over the current limits is listed without it
+
+		Mockito.when(
+			_exeResourceService.getPublication(
+				LiferayMocks.COMPANY_ID, 3000L, "1.1")
+		).thenThrow(
+			new ElpxException("the-package-contains-an-invalid-path-x")
+		);
+
+		Assert.assertNull(
+			exeLearningAdminDisplayContext.getThumbnailURL(
+				_resource("1.1", "1.0", true), 9));
 	}
 
 	@Rule

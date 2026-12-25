@@ -19,6 +19,7 @@ import java.util.List;
 
 import javax.portlet.PortletURL;
 
+import org.exelearning.liferay.elpx.ElpxException;
 import org.exelearning.liferay.publication.PublicationStore;
 import org.exelearning.liferay.resource.ExeResource;
 import org.exelearning.liferay.resource.ExeResourceService;
@@ -88,16 +89,25 @@ public class ExeLearningAdminDisplayContext {
 	}
 
 	/**
-	 * Returns the signed URL to preview a revision. Editors may preview any
-	 * revision; other users only the published one.
+	 * Returns the signed URL to preview a revision, or <code>null</code> when
+	 * the package is refused. Editors may preview any revision; other users
+	 * only the published one.
 	 */
 	public String getPreviewURL(
 			ExeResource exeResource, String version, long nowEpochSeconds)
 		throws IOException, PortalException {
 
 		if (exeResource.canUpdate()) {
-			return _exeResourceService.preview(
-				exeResource.getFileEntryId(), version, nowEpochSeconds);
+			try {
+				return _exeResourceService.preview(
+					exeResource.getFileEntryId(), version, nowEpochSeconds);
+			}
+			catch (ElpxException elpxException) {
+
+				// Its page still lists the other revisions
+
+				return null;
+			}
 		}
 
 		if (!exeResource.isPublished()) {
@@ -126,8 +136,8 @@ public class ExeLearningAdminDisplayContext {
 	/**
 	 * Returns a signed URL of the <code>screenshot.png</code> that
 	 * eXeLearning stores in the package, or <code>null</code> when the
-	 * package has none or the user may not see it. Editors see the latest
-	 * revision; other users the published one.
+	 * package has none or is refused, or the user may not see it. Editors see
+	 * the latest revision; other users the published one.
 	 */
 	public String getThumbnailURL(ExeResource exeResource, long nowEpochSeconds)
 		throws IOException, PortalException {
@@ -144,8 +154,19 @@ public class ExeLearningAdminDisplayContext {
 
 		FileEntry fileEntry = exeResource.getFileEntry();
 
-		Path publication = _exeResourceService.getPublication(
-			fileEntry.getCompanyId(), exeResource.getFileEntryId(), version);
+		Path publication = null;
+
+		try {
+			publication = _exeResourceService.getPublication(
+				fileEntry.getCompanyId(), exeResource.getFileEntryId(),
+				version);
+		}
+		catch (ElpxException elpxException) {
+
+			// A stored package over the current limits is still listed
+
+			return null;
+		}
 
 		PublicationStore publicationStore =
 			_exeResourceService.getPublicationStore();

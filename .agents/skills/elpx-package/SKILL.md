@@ -15,7 +15,7 @@ Packages are untrusted input. Read the classes on the path you change, in
 ## Rules that must hold
 
 - Every entry name goes through `ElpxEntryNames.normalize` (rejects empty, over-long,
-  absolute, backslash, drive/URL-scheme, control-character and `..` names) and files through
+  absolute, backslash, drive/URL-scheme, control-character, `..` and over-deep names) and files through
   `isForbidden` (server config such as `.htaccess`/`web.config`, PHP-family and server-script
   extensions, after stripping trailing dots/spaces). Add rules there, not in callers.
 - `inspect` rejects the whole package on the first bad entry, detects duplicates
@@ -26,7 +26,8 @@ Packages are untrusted input. Read the classes on the path you change, in
   rejected. Publishable means a root `index.html`; packages without it are stored but not published.
 - `ElpxMetadataParser` uses StAX with `SUPPORT_DTD=false`, external entities off and a
   resolver that throws. Real exports declare `<!DOCTYPE ode SYSTEM "content.dtd">`; do not
-  enable DTD loading or entity expansion to make a fixture pass. Values and property counts are capped.
+  enable DTD loading or entity expansion to make a fixture pass. Values, property counts, names
+  and the bytes read are capped.
 - Revisions: inspect, stage into `.staging/<uuid>` and verify, store the Documents and Media
   version, `commit` with `ATOMIC_MOVE`, then switch the published pointer. Any failure deletes
   only the staging data; the previously published revision keeps working. Published

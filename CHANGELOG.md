@@ -25,6 +25,11 @@ eXeLearning editor, as the other eXeLearning plugins do.
 - Read stored filenames containing a question mark even when the portal truncates the forwarded path
 - Report the Liferay file size limit when Documents and Media refuses a large package
 - Let an activity's own full-screen button work in Firefox and Safari, in the widget and the resource preview
+- Limits for the length and the names of the metadata in `content.xml` and for nested folders in a
+  package, well above real courses
+- The resource list and the page of a resource still work when its stored package is over a limit
+- File names in error messages, titles in the widget configuration and the version in the page of a
+  resource are escaped
 
 ## [4.0.5] - 2026-10-20
 

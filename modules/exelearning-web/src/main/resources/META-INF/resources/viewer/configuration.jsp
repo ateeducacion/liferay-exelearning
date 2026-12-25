@@ -36,7 +36,7 @@ long fileEntryId = GetterUtil.getLong(portletPreferences.getValue(ViewerDisplayC
 				}
 			%>
 
-				<aui:option label="<%= label %>" localizeLabel="<%= false %>" selected="<%= exeResource.getFileEntryId() == fileEntryId %>" value="<%= exeResource.getFileEntryId() %>" />
+				<aui:option label="<%= HtmlUtil.escape(label) %>" localizeLabel="<%= false %>" selected="<%= exeResource.getFileEntryId() == fileEntryId %>" value="<%= exeResource.getFileEntryId() %>" />
 
 			<%
 			}

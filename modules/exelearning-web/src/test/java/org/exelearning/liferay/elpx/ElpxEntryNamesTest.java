@@ -5,6 +5,8 @@
 
 package org.exelearning.liferay.elpx;
 
+import java.util.Collections;
+
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -47,6 +49,13 @@ public class ElpxEntryNamesTest {
 		Assert.assertEquals(
 			"content/resources/mi imagen ñ.png",
 			ElpxEntryNames.normalize("content/resources/mi imagen ñ.png"));
+
+		String folders = _folders(ElpxEntryNames.MAX_FOLDERS);
+
+		Assert.assertEquals(folders, ElpxEntryNames.normalize(folders));
+		Assert.assertEquals(
+			folders + "a.html",
+			ElpxEntryNames.normalize("./" + folders + "/a.html"));
 	}
 
 	@Test
@@ -56,7 +65,9 @@ public class ElpxEntryNamesTest {
 			"a/../b", "..", "C:\\windows\\x", "C:/windows/x", "dir\\file",
 			"http://example.com/x", "file:x", "a\u0000b", "a\nb", "./", "//",
 			_repeat('a', ElpxEntryNames.MAX_NAME_LENGTH + 1),
-			"dir/" + _repeat('b', ElpxEntryNames.MAX_SEGMENT_LENGTH + 1)
+			"dir/" + _repeat('b', ElpxEntryNames.MAX_SEGMENT_LENGTH + 1),
+			_folders(ElpxEntryNames.MAX_FOLDERS + 1),
+			_folders(ElpxEntryNames.MAX_FOLDERS + 1) + "a.html"
 		};
 
 		for (String name : unsafe) {
@@ -74,6 +85,10 @@ public class ElpxEntryNamesTest {
 					));
 			}
 		}
+	}
+
+	private String _folders(int count) {
+		return String.join("", Collections.nCopies(count, "d/"));
 	}
 
 	private String _repeat(char c, int count) {

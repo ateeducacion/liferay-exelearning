@@ -4,7 +4,7 @@
 	ElpxException elpxException = (ElpxException)errorException;
 	%>
 
-	<liferay-ui:message arguments="<%= elpxException.getArguments() %>" key="<%= elpxException.getKey() %>" translateArguments="<%= false %>" />
+	<%= HtmlUtil.escape(LanguageUtil.format(request, elpxException.getKey(), elpxException.getArguments(), false)) %>
 </liferay-ui:error>
 
 <liferay-ui:error exception="<%= ResourceConflictException.class %>">

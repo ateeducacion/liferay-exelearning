@@ -20,6 +20,11 @@ write(
 write('no-content-xml.elpx', zip([{ name: 'index.html', data: '<html></html>' }]));
 write('legacy-elp.elpx', zip([{ name: 'contentv3.xml', data: '<instance/>' }]));
 write('not-a-zip.elpx', 'This is not a ZIP archive.');
+write('deep-path.elpx', elpx([{ name: `${'d/'.repeat(21)}page.html`, data: 'deep' }]));
+const metadata = (xml: string) =>
+    zip([{ name: 'content.xml', data: CONTENT_XML.replace('<odeProperties>', `${xml}<odeProperties>`) }]);
+write('many-names.elpx', metadata('<a/>'.repeat(2_500)));
+write('long-metadata.elpx', metadata(' '.repeat(8 * 1024 * 1024)));
 write(
     'xxe.elpx',
     zip([

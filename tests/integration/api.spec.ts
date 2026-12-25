@@ -123,6 +123,9 @@ test.describe('malformed and adversarial packages', () => {
         ['no-content-xml.elpx', 'the-file-is-not-an-exelearning-project'],
         ['legacy-elp.elpx', 'legacy-elp-packages-are-not-supported'],
         ['not-a-zip.elpx', 'the-file-is-not-a-valid-zip-archive'],
+        ['deep-path.elpx', 'the-package-contains-an-invalid-path-x'],
+        ['many-names.elpx', 'the-package-metadata-could-not-be-read'],
+        ['long-metadata.elpx', 'the-package-metadata-could-not-be-read'],
     ];
 
     for (const [file, code] of cases) {

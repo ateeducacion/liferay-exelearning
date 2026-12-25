@@ -6,10 +6,12 @@
 package org.exelearning.liferay.elpx;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 
 import java.nio.charset.StandardCharsets;
 
+import java.util.Collections;
 import java.util.Map;
 
 import org.exelearning.liferay.test.TestZips;
@@ -70,6 +72,44 @@ public class ElpxMetadataParserTest {
 				"the-package-metadata-could-not-be-read",
 				elpxException.getKey());
 		}
+	}
+
+	@Test
+	public void testLimitsNames() throws Exception {
+
+		// Up to 5,000: four for each of these elements (its start, its end, an
+		// attribute and a namespace), one for a comment and 11 for the rest
+
+		String xml = _repeat("<a b=\"\" xmlns:c=\"d\"/>", 1247);
+
+		_assertParsed(_ode(xml + "<!---->text"));
+		_assertRejected(_ode(xml + "<!----><!---->"));
+	}
+
+	@Test
+	public void testLimitsReadLength() throws Exception {
+		String start = "<ode>" + _PROPERTIES;
+		String tree = "<odeNavStructures>";
+
+		String spaces = _repeat(
+			" ", (8 * 1024 * 1024) - start.length() - tree.length());
+
+		_assertParsed(start + spaces + tree + "</odeNavStructures></ode>");
+		_assertRejected(
+			start + spaces + " " + tree + "</odeNavStructures></ode>");
+	}
+
+	@Test
+	public void testRejectsAnUnreadableStream() {
+		_assertRejected(
+			new InputStream() {
+
+				@Override
+				public int read() throws IOException {
+					throw new IOException();
+				}
+
+			});
 	}
 
 	@Test
@@ -144,8 +184,43 @@ public class ElpxMetadataParserTest {
 		Assert.assertEquals(properties.toString(), 1, properties.size());
 	}
 
+	private void _assertParsed(String xml) throws Exception {
+		Map<String, String> properties = ElpxMetadataParser.parse(_stream(xml));
+
+		Assert.assertEquals("Demo", properties.get("pp_title"));
+	}
+
+	private void _assertRejected(InputStream inputStream) {
+		try {
+			ElpxMetadataParser.parse(inputStream);
+
+			Assert.fail();
+		}
+		catch (ElpxException elpxException) {
+			Assert.assertEquals(
+				"the-package-metadata-could-not-be-read",
+				elpxException.getKey());
+		}
+	}
+
+	private void _assertRejected(String xml) {
+		_assertRejected(_stream(xml));
+	}
+
+	private String _ode(String xml) {
+		return "<ode>" + xml + _PROPERTIES + "</ode>";
+	}
+
+	private String _repeat(String s, int count) {
+		return String.join("", Collections.nCopies(count, s));
+	}
+
 	private InputStream _stream(String xml) {
 		return new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8));
 	}
+
+	private static final String _PROPERTIES =
+		"<odeProperties><odeProperty><key>pp_title</key><value>Demo</value>" +
+			"</odeProperty></odeProperties>";
 
 }

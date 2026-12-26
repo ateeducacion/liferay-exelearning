@@ -7,6 +7,7 @@ package org.exelearning.liferay.resource;
 
 import com.liferay.document.library.kernel.exception.DuplicateFileEntryException;
 import com.liferay.document.library.kernel.exception.DuplicateFolderNameException;
+import com.liferay.document.library.kernel.exception.FileSizeException;
 import com.liferay.document.library.kernel.exception.NoSuchFileEntryException;
 import com.liferay.document.library.kernel.exception.NoSuchFolderException;
 import com.liferay.document.library.kernel.model.DLVersionNumberIncrease;
@@ -1012,6 +1013,8 @@ public class ExeResourceServiceTest {
 				ArgumentMatchers.any(ServiceContext.class))
 		).thenThrow(
 			new PortalException("Database unavailable")
+		).thenThrow(
+			new FileSizeException(500L)
 		);
 
 		try {
@@ -1023,6 +1026,21 @@ public class ExeResourceServiceTest {
 		catch (PortalException portalException) {
 			Assert.assertEquals(
 				"Database unavailable", portalException.getMessage());
+		}
+
+		Assert.assertEquals(0, _stagingCount());
+
+		try {
+			_exeResourceService.addResource(
+				LiferayMocks.GROUP_ID, "demo.elpx", _stream(_package()));
+
+			Assert.fail();
+		}
+		catch (ElpxException elpxException) {
+			Assert.assertEquals(
+				"the-file-exceeds-the-maximum-upload-size-x",
+				elpxException.getKey());
+			Assert.assertEquals(500L, elpxException.getArguments()[0]);
 		}
 
 		Assert.assertEquals(0, _stagingCount());
@@ -1067,6 +1085,64 @@ public class ExeResourceServiceTest {
 		Assert.assertTrue(Files.exists(_publication("1.1")));
 
 		_assertLockReleased();
+	}
+
+	@Test
+	public void testUpdatePackageKeepsStoredNonportableNames()
+		throws Exception {
+
+		Path stored = TestZips.write(
+			_root.resolve("stored.elpx"),
+			TestZips.package_("media/what?.txt", "ok"));
+
+		FileVersion fileVersion = LiferayMocks.fileVersion("1.0", stored);
+
+		FileEntry fileEntry = LiferayMocks.fileEntry(
+			_FILE_ENTRY_ID, LiferayMocks.expandoBridge(new HashMap<>()),
+			fileVersion);
+
+		_register(fileEntry);
+
+		FileEntry updatedFileEntry = LiferayMocks.fileEntry(
+			_FILE_ENTRY_ID, fileEntry.getExpandoBridge(), fileVersion,
+			LiferayMocks.fileVersion("1.1", stored));
+
+		Mockito.when(
+			_dlAppService.updateFileEntry(
+				ArgumentMatchers.anyLong(), ArgumentMatchers.anyString(),
+				ArgumentMatchers.anyString(), ArgumentMatchers.anyString(),
+				ArgumentMatchers.isNull(), ArgumentMatchers.anyString(),
+				ArgumentMatchers.anyString(),
+				ArgumentMatchers.any(DLVersionNumberIncrease.class),
+				ArgumentMatchers.any(File.class), ArgumentMatchers.any(),
+				ArgumentMatchers.any(), ArgumentMatchers.any(),
+				ArgumentMatchers.any(ServiceContext.class))
+		).thenReturn(
+			updatedFileEntry
+		);
+
+		ExeResource exeResource = _exeResourceService.updatePackage(
+			_FILE_ENTRY_ID, "1.0", "demo.elpx", _stream(stored));
+
+		Assert.assertEquals("1.1", exeResource.getVersion());
+
+		Path introduced = TestZips.write(
+			_root.resolve("introduced.elpx"),
+			TestZips.package_("media/what?.txt", "ok", "media/new?.txt", "ok"));
+
+		try {
+			_exeResourceService.updatePackage(
+				_FILE_ENTRY_ID, "1.0", "demo.elpx", _stream(introduced));
+
+			Assert.fail();
+		}
+		catch (ElpxException elpxException) {
+			Assert.assertEquals(
+				"the-package-contains-an-invalid-path-x",
+				elpxException.getKey());
+			Assert.assertEquals(
+				"media/new?.txt", elpxException.getArguments()[0]);
+		}
 	}
 
 	@Test

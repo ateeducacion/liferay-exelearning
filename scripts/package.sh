@@ -55,6 +55,12 @@ grep -q "META-INF/resources/js/exelearning.js" <<<"$web_files" || fail "web bund
 grep -q "content/Language_es.properties" <<<"$web_files" || fail "web bundle lacks translations"
 grep -q " static/index.html$" <<<"$editor_files" || fail "editor bundle lacks the static editor"
 grep -q "META-INF/exelearning-editor/LICENSE" <<<"$editor_files" || fail "editor bundle lacks the editor license"
+grep -q " static/app/preview.html$" <<<"$editor_files" || fail "editor bundle lacks the preview shell"
+for player in exe-external-media-{host,child}.min.js exe-external-media.manifest.json verify.mjs; do
+	expected="build/exelearning-editor/static/app/common/exe_external_media/dist/$player"
+	unzip -p "$web_jar" "META-INF/resources/js/$player" | cmp - "$expected" || fail "web bundle changed $player"
+	unzip -p "$editor_jar" "static/app/common/exe_external_media/dist/$player" | cmp - "$expected" || fail "editor bundle changed $player"
+done
 if grep -E '\.env$|node_modules/|tests/fixtures|\.elpx$|\.git/' <<<"$web_files$editor_files" >/dev/null; then
 	fail "a bundle contains development files"
 fi

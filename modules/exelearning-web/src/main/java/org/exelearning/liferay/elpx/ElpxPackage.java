@@ -7,6 +7,7 @@ package org.exelearning.liferay.elpx;
 
 import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Result of inspecting a valid package: its project properties and whether it
@@ -18,12 +19,13 @@ public class ElpxPackage {
 
 	public ElpxPackage(
 		Map<String, String> properties, boolean publishable, int entryCount,
-		long extractedSize) {
+		long extractedSize, Set<String> nonportableNames) {
 
 		_properties = Collections.unmodifiableMap(properties);
 		_publishable = publishable;
 		_entryCount = entryCount;
 		_extractedSize = extractedSize;
+		_nonportableNames = Collections.unmodifiableSet(nonportableNames);
 	}
 
 	public String getAuthor() {
@@ -72,6 +74,10 @@ public class ElpxPackage {
 		return license;
 	}
 
+	public Set<String> getNonportableNames() {
+		return _nonportableNames;
+	}
+
 	public Map<String, String> getProperties() {
 		return _properties;
 	}
@@ -100,6 +106,7 @@ public class ElpxPackage {
 
 	private final int _entryCount;
 	private final long _extractedSize;
+	private final Set<String> _nonportableNames;
 	private final Map<String, String> _properties;
 	private final boolean _publishable;
 

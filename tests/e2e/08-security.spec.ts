@@ -22,14 +22,12 @@ test.describe('E2E-08 security', () => {
         await login(page, ADMIN);
         await page.goto(path);
         const iframe = page.locator('iframe.exe-viewer-frame');
-        await expect(iframe).toHaveAttribute(
-            'sandbox',
-            'allow-scripts allow-popups allow-forms allow-downloads allow-popups-to-escape-sandbox',
-        );
+        await expect(iframe).toHaveAttribute('sandbox', 'allow-scripts allow-forms allow-downloads');
         await expect(content(page).locator('body')).toContainText('Really Simple Test Project');
 
         const frame = page.frames().find(f => f.url().includes('/o/exelearning-content/'));
         expect(frame).toBeDefined();
+        await page.evaluate(() => localStorage.setItem('exe-test', 'portal'));
         const probe = await frame?.evaluate(async () => {
             const attempt = (fn: () => unknown) => {
                 try {
@@ -46,7 +44,7 @@ test.describe('E2E-08 security', () => {
                 origin: window.origin,
                 parentDocument: attempt(() => window.parent.document.title),
                 cookies: attempt(() => document.cookie),
-                storage: attempt(() => window.localStorage.length),
+                storage: localStorage.getItem('exe-test'),
                 api,
             };
         });
@@ -54,14 +52,20 @@ test.describe('E2E-08 security', () => {
             origin: 'null',
             parentDocument: 'blocked',
             cookies: 'blocked',
-            storage: 'blocked',
+            storage: null,
             api: 'blocked',
         });
+
+        expect(await frame?.evaluate(async () => (await fetch('content/css/base.css')).status)).toBe(200);
+        await frame?.evaluate(() => localStorage.setItem('exe-test', 'course'));
+        expect(await frame?.evaluate(() => localStorage.getItem('exe-test'))).toBe('course');
+        expect(await page.evaluate(() => localStorage.getItem('exe-test'))).toBe('portal');
 
         // Opening the content URL directly keeps the sandbox (CSP), so it never runs as the portal.
         const src = (await iframe.getAttribute('src')) ?? '';
         await page.goto(src);
         expect(await page.evaluate(() => window.origin)).toBe('null');
+        expect(await page.evaluate(() => localStorage.getItem('exe-test'))).toBeNull();
 
         const token = src.split('/')[3] ?? '';
         const forged = token.slice(0, -1) + (token.endsWith('0') ? '1' : '0');

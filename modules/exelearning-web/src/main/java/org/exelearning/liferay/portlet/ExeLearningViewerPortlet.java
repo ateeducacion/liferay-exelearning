@@ -35,6 +35,7 @@ import org.osgi.service.component.annotations.Reference;
 		"com.liferay.portlet.css-class-wrapper=exelearning-viewer-portlet",
 		"com.liferay.portlet.display-category=category.cms",
 		"com.liferay.portlet.header-portlet-css=/js/exelearning.css",
+		"com.liferay.portlet.header-portlet-javascript=/js/exe-external-media-host.min.js",
 		"com.liferay.portlet.header-portlet-javascript=/js/exelearning.js",
 		"com.liferay.portlet.icon=/icons/exelearning.svg",
 		"com.liferay.portlet.instanceable=true",

@@ -77,6 +77,29 @@ checks out `EXELEARNING_EDITOR_REF` (`tag` by default, or `branch`/`commit`) and
 same ref is never rebuilt. `EXELEARNING_EDITOR_REF_TYPE=release` downloads the official
 `exelearning-static-<tag>.zip` asset instead and requires `EXELEARNING_EDITOR_SHA256`.
 
+### Isolated preview review build
+
+Use the editor revision under review in
+[ateeducacion/exelearning#55](https://github.com/ateeducacion/exelearning/pull/55) for this draft.
+Set these in the shell that runs `make build`, `make up` or `make package`.
+
+```bash
+export EXELEARNING_EDITOR_REPO_URL=https://github.com/ateeducacion/exelearning.git
+export EXELEARNING_EDITOR_REF_TYPE=commit
+export EXELEARNING_EDITOR_REF=f9f05a1f07417a0b24185c6d3e8bee4e07d9d09b
+```
+
+`build-editor.sh` checks the preview shell and the upstream media build hash on fresh builds
+and cache hits. Gradle copies both players, the manifest and the verifier into the web
+bundle. Packaging compares both JARs with the verified files. To reproduce a playback check, publish the corpus
+[Signal Studio package](https://github.com/ateeducacion/elpx-test-corpus/blob/main/corpus/valid/preview-isolation.elpx).
+Check both status indicators, then play the video on *Streaming* in the widget, the manager
+preview and a detached editor preview. The automated test keeps video providers offline.
+
+Before release, pin a compatible official tag in `.editor-version` and remove the temporary
+build overrides from CI. When changing the player, review its manifest and update the
+expected hash in `scripts/build-editor.sh`. Run the package and browser checks again.
+
 ## Packaging
 
 ```bash

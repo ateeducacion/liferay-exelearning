@@ -53,6 +53,14 @@ public class EditorServletTest {
 			_static.resolve("index.html"),
 			html.getBytes(StandardCharsets.UTF_8));
 
+		Path media = Files.createDirectories(
+			_static.resolve("app/common/exe_external_media/dist"));
+
+		Files.createFile(_static.resolve("app/preview.html"));
+		Files.createFile(media.resolve("exe-external-media.manifest.json"));
+		Files.createFile(media.resolve("exe-external-media-host.min.js"));
+		Files.createFile(media.resolve("exe-external-media-child.min.js"));
+
 		Files.createDirectories(_static.resolve("app/common/i18n"));
 		Files.write(
 			_static.resolve("app/common/i18n/common_i18n.es.js"),
@@ -140,6 +148,31 @@ public class EditorServletTest {
 		);
 
 		Assert.assertNull(_editorServlet.getEditorBundle());
+	}
+
+	@Test
+	public void testHidesOldOrIncompleteEditors() throws Exception {
+		Assert.assertNotNull(_editorServlet.getEditorBundle());
+
+		String media = "app/common/exe_external_media/dist/";
+
+		for (String name :
+				new String[] {
+					"app/preview.html", "index.html",
+					media + "exe-external-media.manifest.json",
+					media + "exe-external-media-host.min.js",
+					media + "exe-external-media-child.min.js"
+				}) {
+
+			Path path = _static.resolve(name);
+
+			Files.delete(path);
+
+			Assert.assertNull(name, _editorServlet.getEditorBundle());
+			Assert.assertEquals(404, _get("/index.html", null).status);
+
+			Files.createFile(path);
+		}
 	}
 
 	@Test

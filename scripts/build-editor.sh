@@ -27,6 +27,16 @@ fail() {
 	exit 1
 }
 
+# The two OSGi bundles must ship the same reviewed player, including cache hits.
+verify_preview() {
+	local media="$1/static/app/common/exe_external_media/dist"
+	if [ "$REF_TYPE" = "commit" ] && [ "$2" != "$REF" ]; then
+		fail "Expected editor commit $REF, got $2"
+	fi
+	[ -s "$1/static/app/preview.html" ] || fail "An editor with isolated previews is required (missing app/preview.html)"
+	node "$media/verify.mjs" "$media" --build-hash 797e815cd079971364f6abc810fac7025c7245cd9bf35432b5a7e53b072dc231
+}
+
 case "$REF" in
 	"" | *[!A-Za-z0-9._/-]*) fail "invalid EXELEARNING_EDITOR_REF '$REF'" ;;
 esac
@@ -34,8 +44,10 @@ esac
 stamp="$REF_TYPE:$REF"
 
 if [ "${EXELEARNING_EDITOR_FORCE:-0}" != "1" ] && [ -f "$OUT/static/index.html" ] &&
-	[ -f "$OUT/VERSION" ] && head -n 1 "$OUT/VERSION" | grep -qxF "$stamp"; then
-	echo "build-editor: $stamp already built ($(sed -n 2p "$OUT/VERSION"))"
+	[ -f "$OUT/VERSION" ] && [ "$(head -n 1 "$OUT/VERSION")" = "$stamp" ]; then
+	revision="$(sed -n 2p "$OUT/VERSION")"
+	verify_preview "$OUT" "$revision"
+	echo "build-editor: $stamp already built ($revision)"
 	exit 0
 fi
 
@@ -109,6 +121,7 @@ else
 	fi
 fi
 
+verify_preview "$OUT.tmp" "$revision"
 printf '%s\n%s\n' "$stamp" "$revision" > "$OUT.tmp/VERSION"
 rm -rf "$OUT"
 mv "$OUT.tmp" "$OUT"

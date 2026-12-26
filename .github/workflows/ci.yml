@@ -179,8 +179,16 @@ jobs:
     name: Build and verify release artifacts
     needs: [validate, lint-java, lint-frontend]
     runs-on: ubuntu-24.04
+    # Draft integration with ateeducacion/exelearning#55. Remove when the
+    # compatible editor is released and pinned in .editor-version.
+    env:
+      EXELEARNING_EDITOR_REF: "f9f05a1f07417a0b24185c6d3e8bee4e07d9d09b"
+      EXELEARNING_EDITOR_REF_TYPE: commit
+      EXELEARNING_EDITOR_REPO_URL: https://github.com/ateeducacion/exelearning.git
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -199,7 +207,7 @@ jobs:
           path: |
             build/exelearning-editor
             .cache/exelearning-editor
-          key: exelearning-editor-${{ hashFiles('.editor-version', 'scripts/build-editor.sh') }}
+          key: exelearning-editor-${{ env.EXELEARNING_EDITOR_REF }}-${{ hashFiles('.editor-version', 'scripts/build-editor.sh') }}
       - run: npm ci
       - name: Package (builds editor, frontend and OSGi bundles; verifies contents)
         run: make package VERSION="$(node -p "require('./package.json').version")"

@@ -7,6 +7,7 @@ package org.exelearning.liferay.resource;
 
 import com.liferay.document.library.kernel.exception.DuplicateFileEntryException;
 import com.liferay.document.library.kernel.exception.DuplicateFolderNameException;
+import com.liferay.document.library.kernel.exception.FileSizeException;
 import com.liferay.document.library.kernel.exception.NoSuchFileEntryException;
 import com.liferay.document.library.kernel.exception.NoSuchFolderException;
 import com.liferay.document.library.kernel.model.DLFolder;
@@ -147,6 +148,11 @@ public class ExeResourceService {
 			finally {
 				_publicationStore.discard(staging);
 			}
+		}
+		catch (FileSizeException fileSizeException) {
+			throw new ElpxException(
+				"the-file-exceeds-the-maximum-upload-size-x",
+				fileSizeException.getMaxSize());
 		}
 		finally {
 			Files.deleteIfExists(file);
@@ -566,6 +572,44 @@ public class ExeResourceService {
 		}
 	}
 
+	/**
+	 * Rejects names that are not portable unless the current revision already
+	 * has them, so resources stored before that rule can still be saved.
+	 */
+	private void _checkNewNames(ElpxPackage elpxPackage, FileEntry fileEntry)
+		throws IOException, PortalException {
+
+		Set<String> names = elpxPackage.getNonportableNames();
+
+		if (names.isEmpty()) {
+			return;
+		}
+
+		FileVersion fileVersion = fileEntry.getFileVersion(
+			fileEntry.getVersion());
+
+		try (InputStream inputStream = fileVersion.getContentStream(false)) {
+			Path storedFile = _copy(inputStream);
+
+			try {
+				ElpxPackage storedPackage = ElpxArchive.inspect(
+					storedFile, _exeLearningConfiguration, false);
+
+				Set<String> storedNames = storedPackage.getNonportableNames();
+
+				for (String name : names) {
+					if (!storedNames.contains(name)) {
+						throw new ElpxException(
+							"the-package-contains-an-invalid-path-x", name);
+					}
+				}
+			}
+			finally {
+				Files.deleteIfExists(storedFile);
+			}
+		}
+	}
+
 	private Path _copy(InputStream inputStream)
 		throws IOException, PortalException {
 
@@ -653,8 +697,10 @@ public class ExeResourceService {
 						inputStream, file, StandardCopyOption.REPLACE_EXISTING);
 				}
 
+				// Stored revisions can predate the portable upload rules.
+
 				ElpxPackage elpxPackage = ElpxArchive.inspect(
-					file, _exeLearningConfiguration);
+					file, _exeLearningConfiguration, false);
 
 				if (!elpxPackage.isPublishable()) {
 					throw new ElpxException("the-package-has-no-html-export");
@@ -865,7 +911,9 @@ public class ExeResourceService {
 
 		try {
 			ElpxPackage elpxPackage = ElpxArchive.inspect(
-				file, _exeLearningConfiguration);
+				file, _exeLearningConfiguration, false);
+
+			_checkNewNames(elpxPackage, fileEntry);
 
 			Path staging = _stage(file, elpxPackage);
 
@@ -903,6 +951,11 @@ public class ExeResourceService {
 			finally {
 				_publicationStore.discard(staging);
 			}
+		}
+		catch (FileSizeException fileSizeException) {
+			throw new ElpxException(
+				"the-file-exceeds-the-maximum-upload-size-x",
+				fileSizeException.getMaxSize());
 		}
 		finally {
 			Files.deleteIfExists(file);

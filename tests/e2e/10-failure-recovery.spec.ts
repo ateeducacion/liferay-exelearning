@@ -12,6 +12,12 @@ test('E2E-10 failed saves and publications keep the published revision working',
     const dialog = page.locator('dialog.exe-editor-dialog');
     await expect(dialog).toHaveAttribute('data-state', 'ready', { timeout: 120_000 });
 
+    const editor = page.frameLocator('iframe.exe-editor-frame');
+    const description = editor.locator('textarea[property="pp_description"]').first();
+    await description.fill('Keep this edit after a failed save');
+    await description.press('Tab');
+    await expect(dialog).toHaveAttribute('data-dirty', '');
+
     // The server rejects the save: the error is shown and nothing is reported as saved.
     await page.route('**/o/exelearning/v1/resources/*/package?fileName=*', route =>
         route.fulfill({
@@ -28,9 +34,17 @@ test('E2E-10 failed saves and publications keep the published revision working',
     let detail = await (await admin.get(`/o/exelearning/v1/resources/${resource.id}`)).json();
     expect(detail.version).toBe('1.0');
 
-    // Retrying after the failure succeeds.
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    page.once('dialog', d => d.dismiss());
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog).toBeVisible();
+    await expect(description).toHaveValue('Keep this edit after a failed save');
+
+    // The editor shortcut retries through the same save button.
+    const downloads: string[] = [];
+    page.on('download', file => downloads.push(file.suggestedFilename()));
+    await editor.locator('#head-bottom-preview').press('ControlOrMeta+s');
     await expect(dialog.locator('.exe-editor-status')).toHaveText('Saved as version 1.1.', { timeout: 60_000 });
+    expect(downloads).toEqual([]);
     page.once('dialog', d => d.accept());
     await dialog.getByRole('button', { name: 'Close' }).click();
 

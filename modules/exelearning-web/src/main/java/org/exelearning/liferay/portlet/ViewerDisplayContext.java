@@ -86,6 +86,10 @@ public class ViewerDisplayContext {
 		_packageURL = packageURL;
 	}
 
+	public String getAllow() {
+		return ContentServlet.ALLOW;
+	}
+
 	public String getContentURL() {
 		return _contentURL;
 	}

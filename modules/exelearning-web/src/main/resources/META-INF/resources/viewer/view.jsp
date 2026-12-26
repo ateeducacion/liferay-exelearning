@@ -34,7 +34,7 @@ ExeResource exeResource = viewerDisplayContext.getExeResource();
 				</div>
 			</div>
 
-			<iframe allow="fullscreen; autoplay; encrypted-media; picture-in-picture" class="exe-viewer-frame" referrerpolicy="strict-origin-when-cross-origin" sandbox="<%= viewerDisplayContext.getSandbox() %>" src="<%= HtmlUtil.escapeAttribute(viewerDisplayContext.getContentURL()) %>" style="--exe-viewer-height: <%= viewerDisplayContext.getHeight() %>;" title="<%= HtmlUtil.escapeAttribute(exeResource.getTitle()) %>"></iframe>
+			<iframe allow="<%= viewerDisplayContext.getAllow() %>" class="exe-viewer-frame" referrerpolicy="no-referrer" sandbox="<%= viewerDisplayContext.getSandbox() %>" src="<%= HtmlUtil.escapeAttribute(viewerDisplayContext.getContentURL()) %>" style="--exe-viewer-height: <%= viewerDisplayContext.getHeight() %>;" title="<%= HtmlUtil.escapeAttribute(exeResource.getTitle()) %>"></iframe>
 		</exelearning-viewer>
 	</c:when>
 	<c:when test="<%= viewerDisplayContext.isConfigured() %>">

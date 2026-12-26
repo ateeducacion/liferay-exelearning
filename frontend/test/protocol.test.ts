@@ -32,6 +32,13 @@ describe('parseEditorMessage', () => {
         });
     });
 
+    it('accepts a document load failure without a request id', () => {
+        expect(parseEditorMessage({ type: 'DOCUMENT_LOAD_ERROR' })).toEqual({
+            type: 'DOCUMENT_LOAD_ERROR',
+            error: 'Document load failed',
+        });
+    });
+
     it('parses state events and ignores unknown events', () => {
         expect(
             parseEditorMessage({ type: 'EXELEARNING_EVENT', event: 'PROJECT_DIRTY', data: { isDirty: true } }),
@@ -46,6 +53,10 @@ describe('parseEditorMessage', () => {
             isDirty: false,
         });
         expect(parseEditorMessage({ type: 'EXELEARNING_EVENT', event: 'OTHER' })).toBeNull();
+    });
+
+    it('rejects a state without an explicit dirty flag', () => {
+        expect(parseEditorMessage({ type: 'STATE', requestId: 'save', hasProject: true })).toBeNull();
     });
 
     it('requires a request id on responses', () => {

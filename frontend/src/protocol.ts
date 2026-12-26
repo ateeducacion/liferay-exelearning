@@ -72,6 +72,7 @@ export interface EventMessage {
 export type EditorMessage =
     | ReadyMessage
     | DocumentLoadedMessage
+    | { type: 'DOCUMENT_LOAD_ERROR'; error: string }
     | OpenFileSuccessMessage
     | SaveFileMessage
     | ExportFileMessage
@@ -82,7 +83,7 @@ export type EditorMessage =
 
 /** Message sent from the host to the editor iframe. */
 export interface HostMessage {
-    type: 'OPEN_FILE' | 'REQUEST_SAVE' | 'REQUEST_EXPORT' | 'GET_STATE' | 'CONFIGURE';
+    type: 'OPEN_FILE' | 'REQUEST_SAVE' | 'CONFIRM_SAVE' | 'REQUEST_EXPORT' | 'GET_STATE' | 'CONFIGURE';
     requestId: string;
     data?: Record<string, unknown>;
 }
@@ -139,6 +140,8 @@ export function parseEditorMessage(raw: unknown): EditorMessage | null {
                     ? raw.capabilities.filter((c): c is string => typeof c === 'string')
                     : [],
             };
+        case 'DOCUMENT_LOAD_ERROR':
+            return { type, error: str(raw.error) ?? 'Document load failed' };
         case 'DOCUMENT_LOADED':
             return {
                 type,
@@ -174,10 +177,11 @@ export function parseEditorMessage(raw: unknown): EditorMessage | null {
                 : null;
         }
         case 'STATE':
+            if (typeof raw.isDirty !== 'boolean') return null;
             return {
                 type,
                 requestId,
-                isDirty: raw.isDirty === true,
+                isDirty: raw.isDirty,
                 hasProject: raw.hasProject === true,
                 pageCount: num(raw.pageCount),
             };

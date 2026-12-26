@@ -9,6 +9,7 @@ const write = (name: string, data: Buffer | string) => writeFileSync(new URL(nam
 write('zip-slip.elpx', elpx([{ name: '../../../../tmp/exelearning-escaped.html', data: 'escaped' }]));
 write('absolute-path.elpx', elpx([{ name: '/tmp/exelearning-absolute.html', data: 'absolute' }]));
 write('windows-path.elpx', elpx([{ name: '..\\..\\exelearning-windows.html', data: 'windows' }]));
+write('nonportable-name.elpx', elpx([{ name: 'media/what?.txt', data: 'demo' }]));
 write('server-script.elpx', elpx([{ name: 'libs/shell.php', data: '<?php system($_GET["c"]);' }]));
 write('htaccess.elpx', elpx([{ name: '.htaccess', data: 'Options +ExecCGI' }]));
 write('duplicate-entries.elpx', elpx([{ name: 'INDEX.HTML', data: 'shadow' }]));

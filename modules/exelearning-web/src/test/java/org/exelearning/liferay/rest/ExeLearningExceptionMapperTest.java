@@ -69,24 +69,7 @@ public class ExeLearningExceptionMapperTest {
 
 	@Test
 	public void testLocalizesForTheCurrentUser() throws Exception {
-		User user = Mockito.mock(User.class);
-
-		Mockito.when(
-			user.getLocale()
-		).thenReturn(
-			new Locale("es")
-		);
-
-		PermissionChecker permissionChecker = Mockito.mock(
-			PermissionChecker.class);
-
-		Mockito.when(
-			permissionChecker.getUser()
-		).thenReturn(
-			user
-		);
-
-		PermissionThreadLocal.setPermissionChecker(permissionChecker);
+		PermissionChecker permissionChecker = _setUserLocale(new Locale("es"));
 
 		Assert.assertEquals(
 			"No tienes los permisos necesarios.",
@@ -107,6 +90,8 @@ public class ExeLearningExceptionMapperTest {
 
 	@Test
 	public void testMapsExceptions() throws Exception {
+		_setUserLocale(Locale.ENGLISH);
+
 		Response response = _exceptionMapper.toResponse(
 			new ElpxException("the-package-has-too-many-files-x", 10));
 
@@ -177,6 +162,29 @@ public class ExeLearningExceptionMapperTest {
 		).getString(
 			"message"
 		);
+	}
+
+	private PermissionChecker _setUserLocale(Locale locale) throws Exception {
+		User user = Mockito.mock(User.class);
+
+		Mockito.when(
+			user.getLocale()
+		).thenReturn(
+			locale
+		);
+
+		PermissionChecker permissionChecker = Mockito.mock(
+			PermissionChecker.class);
+
+		Mockito.when(
+			permissionChecker.getUser()
+		).thenReturn(
+			user
+		);
+
+		PermissionThreadLocal.setPermissionChecker(permissionChecker);
+
+		return permissionChecker;
 	}
 
 	private ExeLearningExceptionMapper _exceptionMapper;
